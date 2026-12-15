@@ -13,6 +13,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1120);--ink:light-dark(#141833,#eef0ff);--soft:light-dark(#5b6185,#a9aed0);--card:light-dark(#f2f4ff,#181d35);--line:light-dark(#d9ddf3,#2c3356);--blue:#2b44e0;--coral:#ff5a3c;--paper:light-dark(#ffffff,#111528)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
 button{font:inherit;font-weight:700;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
@@ -182,8 +183,8 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
 
 <script>
 {
-const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿ[]{}<>~^|\\`";
-const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_";
+const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿ";
+const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
 const MAX=LET.length,LS="alpha-maker-v1",PENS=[28,48,72];
 const $=id=>document.getElementById(id);
@@ -198,7 +199,8 @@ const ch=i=>i<100?LET[i]:i<200?NUM[i-100]:PUN[i-200];
 const live=i=>isId(i)&&(i>=100||i<S.count);
 const ids=g=>g==="L"?Array.from({length:S.count},(_,i)=>i):g==="N"?Array.from({length:10},(_,i)=>100+i):Array.from({length:PUN.length},(_,i)=>200+i);
 const order=()=>[...ids("L"),...ids("N"),...ids("P")];
-const label=i=>i<100?"Letter "+(i+1):i<200?"Number "+ch(i):PN[ch(i)];
+const free=i=>i>=200+NAMED;
+const label=i=>i<100?"Letter "+(i+1):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
 function load(o){
  if(!o||typeof o!=="object")return false;
@@ -232,7 +234,7 @@ function draw(){
  const x=cv.getContext("2d"),W=cv.width,k=W/1000;if(!W)return;
  x.clearRect(0,0,W,W);
  const ink=getComputedStyle(cv).color;
- if(S.cur>=100&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(640*k)+"px Nunito,sans-serif";x.textAlign="center";x.textBaseline="alphabetic";x.fillText(ch(S.cur),500*k,750*k);x.textAlign="start"}
+ if(S.cur>=100&&!free(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(640*k)+"px Nunito,sans-serif";x.textAlign="center";x.textBaseline="alphabetic";x.fillText(ch(S.cur),500*k,750*k);x.textAlign="start"}
  const G=[[200,"top",0],[475,"middle",1],[750,"bottom line",0],[900,"tails",1]];
  x.font=Math.round(22*k)+"px Nunito,sans-serif";
  for(const [y,l,dash] of G){x.strokeStyle=y===750?"#ff5a3c":"rgba(120,128,170,.45)";x.lineWidth=Math.max(1,2*k);x.setLineDash(dash?[10*k,10*k]:[]);x.beginPath();x.moveTo(0,y*k);x.lineTo(W,y*k);x.stroke();x.fillStyle=x.strokeStyle;x.fillText(l,14*k,(y-10)*k)}
@@ -267,7 +269,7 @@ let shownGrp="";
 function go(i){
  if(!live(i))i=0;S.cur=i;
  if(grpOf(i)!==shownGrp)grid();
- $("curl").textContent=label(i);$("curk").textContent=keyName(i);
+ $("curl").textContent=label(i);$("guide").hidden=i<100||free(i);$("curk").textContent=keyName(i);
  for(const b of document.querySelectorAll(".slot"))b.setAttribute("aria-current",+b.dataset.i===S.cur);
  draw();btns();saveLocal();
 }
@@ -275,8 +277,8 @@ $("prev").onclick=()=>{const o=order(),n=o.indexOf(S.cur);if(n>0)go(o[n-1])};
 $("next").onclick=()=>{const o=order(),n=o.indexOf(S.cur);if(n<o.length-1)go(o[n+1]);else{const e=o.find(i=>!drawn(i));if(e!==undefined)go(e);else tab("write")}};
 
 /* ---------- grid ---------- */
-const HINT={L:"Tap a box to draw that letter. Draw anything you like: there are no rules.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol."};
-function slotTag(i){return i<100?"":esc(ch(i))}
+const HINT={L:"Tap a box to draw that letter. Draw anything you like: there are no rules.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
+function slotTag(i){return i<100||free(i)?"":esc(ch(i))}
 function slotHTML(i){return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")}
 function grid(){
  const G=grpOf(S.cur);shownGrp=G;
