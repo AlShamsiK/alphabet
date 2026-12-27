@@ -73,6 +73,11 @@ main{padding:22px 0 60px}
 .slot{padding:4px;aspect-ratio:1;display:grid;place-items:center;position:relative;background:var(--paper);border-radius:14px}
 .slot svg{width:100%;height:100%}
 .slot b{position:absolute;top:3px;left:7px;font-size:11px;color:var(--soft)}
+.slot i,#kb i{font-style:normal;font-size:11px;line-height:1.2;font-weight:700;color:var(--coral);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.slot i{position:absolute;bottom:3px;left:4px;right:4px;text-align:center}
+.slot.say svg{height:82%;margin-bottom:14%}
+.sayrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:14px;color:var(--soft)}
+.sayrow input{flex:1;font:600 16px Nunito,sans-serif;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--paper);color:var(--coral)}
 .slot.empty b{position:static;font-size:20px;opacity:.5}
 .slot[aria-current=true]{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral)}
 svg path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
@@ -91,6 +96,7 @@ svg path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:roun
     <div><h2 id="curl">Letter 1</h2><div id="curk">types as the a key</div></div>
     <div class="row"><button id="prev" aria-label="Previous letter">‹</button><button id="next" class="go">Next ›</button></div>
    </div>
+   <label class="sayrow">How to say it <input id="say" maxlength="30" placeholder="for example: ouu" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
    <canvas id="cv" aria-label="Drawing area"></canvas>
    <div class="row sp">
     <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear</button><button id="guide" aria-pressed="true" hidden>Guide</button></div>
@@ -113,8 +119,8 @@ svg path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:roun
 #out .caret{width:3px;height:.9em;background:var(--coral);animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 #kb{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin-top:14px}
-#kb button{height:60px;padding:6px;background:var(--paper)}
-#kb svg{height:100%;width:100%}
+#kb button{height:66px;padding:6px 4px 4px;background:var(--paper);display:flex;flex-direction:column;align-items:center;gap:2px}
+#kb svg{flex:1;min-height:0;width:100%}
 .kbsep{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--soft);margin-top:6px}
 .keys2{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;margin-top:6px}
 .keys2 button{height:56px}
@@ -193,7 +199,7 @@ const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
 const MAX=LET.length,PENS=[28,48,72],NL=6,LK="alpha-maker-langs";
 const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
-const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},text:[],mt:0});
+const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},say:{},text:[],mt:0});
 let L=0,names=[];
 const $=id=>document.getElementById(id);
 const S=blank(0);
@@ -211,6 +217,7 @@ const order=()=>[...ids("L"),...ids("N"),...ids("P")];
 const free=i=>i>=200+NAMED;
 const label=i=>i<100?"Letter "+(i+1):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
+function cleanSay(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k,v=o[k];if(isId(i)&&typeof v==="string"&&v.trim())s[i]=v.slice(0,30)}return s}
 function load(o){
  if(!o||typeof o!=="object")return false;
  S.name=String(o.name||blank(L).name).slice(0,40);
@@ -220,7 +227,7 @@ function load(o){
  S.g={};const g=o.g||o.glyphs||{};
  for(const k in g){const i=+k;if(isId(i)){const v=g[k];const s=clean(Array.isArray(v)?v:v&&v.s);if(s.length)S.g[i]={s,t:num(v.t,Date.now())}}}
  if(Array.isArray(o.text))S.text=o.text.filter(t=>t===" "||t==="\n"||isId(t)).slice(0,2000);
- S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
+ S.say=cleanSay(o.say);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
  return true;
 }
 try{const m=JSON.parse(localStorage.getItem(LK)||"null");if(m){L=clamp(Math.round(num(m.active,0)),0,NL-1);if(Array.isArray(m.names))names=m.names.map(String)}}catch(e){}
@@ -281,7 +288,7 @@ let shownGrp="";
 function go(i){
  if(!live(i))i=0;S.cur=i;
  if(grpOf(i)!==shownGrp)grid();
- $("curl").textContent=label(i);$("guide").hidden=i<100||free(i);$("curk").textContent=keyName(i);
+ $("curl").textContent=label(i);$("guide").hidden=i<100||free(i);$("curk").textContent=keyName(i);$("say").value=S.say[i]||"";
  for(const b of document.querySelectorAll(".slot"))b.setAttribute("aria-current",+b.dataset.i===S.cur);
  draw();btns();saveLocal();
 }
@@ -291,15 +298,16 @@ $("next").onclick=()=>{const o=order(),n=o.indexOf(S.cur);if(n<o.length-1)go(o[n
 /* ---------- grid ---------- */
 const HINT={L:"Tap a box to draw that letter. Draw anything you like: there are no rules.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
 function slotTag(i){return i<100||free(i)?"":esc(ch(i))}
-function slotHTML(i){return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")}
+function slotHTML(i){const w=S.say[i];return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")+(w?"<i>"+esc(w)+"</i>":"")}
 function grid(){
  const G=grpOf(S.cur);shownGrp=G;
- $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===S.cur)+'">'+slotHTML(i)+"</button>").join("");
+ $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+(S.say[i]?" say":"")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===S.cur)+'">'+slotHTML(i)+"</button>").join("");
  for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.g===G);
  $("lrow").hidden=G!=="L";$("guide").hidden=G==="L";$("guide").setAttribute("aria-pressed",S.guide);
  $("ghint").textContent=HINT[G];$("add").disabled=S.count>=MAX;$("rem").disabled=S.count<=1;
 }
-function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i))}
+function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i));b.classList.toggle("say",!!S.say[i])}
+$("say").oninput=()=>{const v=$("say").value.slice(0,30);if(v.trim())S.say[S.cur]=v;else delete S.say[S.cur];S.mt=Date.now();saveLocal();queue("meta");slot(S.cur)};
 $("grid").onclick=e=>{const b=e.target.closest(".slot");if(b)go(+b.dataset.i)};
 $("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=ids(b.dataset.g),f=l.find(i=>!drawn(i));go(f!==undefined?f:l[0])};
 function prog(){const o=order();let n=0;for(const i of o)if(drawn(i))n++;$("prog").textContent=n+" of "+o.length+" drawn";
@@ -310,7 +318,7 @@ $("rem").onclick=()=>{
  if(S.count<=1)return;const last=S.count-1;
  if(drawn(last)&&Date.now()-remArm>4000){remArm=Date.now();$("rem").textContent="Tap again to remove";setTimeout(()=>{$("rem").textContent="Remove last"},4000);return}
  remArm=0;$("rem").textContent="Remove last";
- if(S.g[last]){delete S.g[last];queue(String(last))}
+ if(S.g[last]){delete S.g[last];queue(String(last))}delete S.say[last];
  S.count--;S.mt=Date.now();S.text=S.text.filter(t=>!(Number.isInteger(t)&&t<100&&t>=S.count));
  queue("meta");grid();prog();go(Math.min(S.cur,S.count-1));
 };
@@ -321,7 +329,7 @@ function tab(v){for(const b of document.querySelectorAll("nav button"))b.setAttr
 document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)tab(b.dataset.v)};
 
 /* ---------- write ---------- */
-function kb(){const parts=[];let any=false;for(const [G,name] of [["L","Letters"],["N","Numbers"],["P","Symbols"]]){const ks=ids(G).filter(drawn).map(i=>'<button data-i="'+i+'" aria-label="'+esc(label(i))+'">'+svg(i,true)+"</button>");if(ks.length){any=true;parts.push('<div class="kbsep">'+name+"</div>",...ks)}}
+function kb(){const parts=[];let any=false;for(const [G,name] of [["L","Letters"],["N","Numbers"],["P","Symbols"]]){const ks=ids(G).filter(drawn).map(i=>{const w=S.say[i];return '<button data-i="'+i+'" aria-label="'+esc(label(i)+(w?", said "+w:""))+'">'+svg(i,true)+(w?"<i>"+esc(w)+"</i>":"")+"</button>"});if(ks.length){any=true;parts.push('<div class="kbsep">'+name+"</div>",...ks)}}
  $("kb").innerHTML=parts.join("");$("kbhint").textContent=any?"":"Draw some letters first, and they show up here as keys."}
 function out(){$("out").innerHTML=S.text.map(t=>t===" "?'<span class="sp"></span>':t==="\n"?'<span class="br"></span>':live(t)&&drawn(t)?'<span class="ch">'+svg(t,true)+"</span>":"").join("")+'<span class="caret"></span>'}
 function type(t){if(S.text.length>=2000)return;S.text.push(t);saveLocal();out()}
@@ -350,18 +358,18 @@ function syncDb(){if(!hasC)return;const my=++gen;
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
-  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);S.count=clamp(Math.round(num(m.count,S.count)),1,MAX);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
+  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);S.count=clamp(Math.round(num(m.count,S.count)),1,MAX);if(m.say)S.say=cleanSay(m.say);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
   ready=true;setStatus("cloud");saveLocal();all();flush();
  }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
 async function flush(){if(!db||!ready||busy)return;busy=true;try{while(Q.size){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,t:S.mt||Date.now()});
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,t:S.mt||Date.now()});
  else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
  setStatus("cloud")}catch(e){setStatus("local")}busy=false}
 
 /* ---------- backup ---------- */
-function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};return JSON.stringify({app:"alphabet-maker",v:2,name:S.name,count:S.count,g})}
+function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:3,name:S.name,count:S.count,g,say})}
 const fname=ext=>(S.name.replace(/[^A-Za-z0-9 _-]/g,"").trim()||"My alphabet")+ext;
 const solo=!hasC;
 function plain(data,file){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
