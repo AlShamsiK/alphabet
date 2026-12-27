@@ -33,12 +33,17 @@ header{background:var(--blue);color:#fff;padding:22px 0 0}
 .meta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-weight:700}
 #prog{background:#fff;color:var(--blue);border-radius:99px;padding:4px 12px}
 #status{opacity:.85;font-size:14px}
+.langs{display:flex;gap:6px;overflow-x:auto;padding-bottom:16px;scrollbar-width:none}
+.langs::-webkit-scrollbar{display:none}
+.langs button{flex:none;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;min-height:40px;padding:0 16px;font-size:15px;max-width:13em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.langs button[aria-selected=true]{background:#fff;color:var(--blue)}
 nav{display:flex;gap:6px;margin-top:18px}
 nav button{background:transparent;border:0;border-radius:14px 14px 0 0;color:#fff;padding:0 22px;min-height:48px;font-size:17px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 </style>
 <header>
  <div class="wrap">
+  <div class="langs" id="langs" role="tablist" aria-label="Languages"></div>
   <div class="top">
    <input id="name" value="My alphabet" maxlength="40" aria-label="Name of your language">
    <div class="meta"><span id="prog">0 of 65 drawn</span><span id="status">Saved on this device</span></div>
@@ -186,9 +191,13 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
 const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿ";
 const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
-const MAX=LET.length,LS="alpha-maker-v1",PENS=[28,48,72];
+const MAX=LET.length,PENS=[28,48,72],NL=6,LK="alpha-maker-langs";
+const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
+const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},text:[],mt:0});
+let L=0,names=[];
 const $=id=>document.getElementById(id);
-const S={name:"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},text:[],mt:0};
+const S=blank(0);
+function reset(l){for(const k in S)delete S[k];Object.assign(S,blank(l))}
 let lsOK=true;
 const num=(v,d)=>{v=Number(v);return isFinite(v)?v:d};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -204,7 +213,7 @@ const label=i=>i<100?"Letter "+(i+1):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
 function load(o){
  if(!o||typeof o!=="object")return false;
- S.name=String(o.name||"My alphabet").slice(0,40);
+ S.name=String(o.name||blank(L).name).slice(0,40);
  S.count=clamp(Math.round(num(o.count,65)),1,MAX);
  if(PENS.includes(o.pen))S.pen=o.pen;
  if(typeof o.guide==="boolean")S.guide=o.guide;
@@ -214,8 +223,11 @@ function load(o){
  S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
  return true;
 }
-try{load(JSON.parse(localStorage.getItem(LS)||"null"))}catch(e){lsOK=false}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S));lsOK=true}catch(e){lsOK=false}setStatus()}
+try{const m=JSON.parse(localStorage.getItem(LK)||"null");if(m){L=clamp(Math.round(num(m.active,0)),0,NL-1);if(Array.isArray(m.names))names=m.names.map(String)}}catch(e){}
+for(let l=0;l<NL;l++)if(typeof names[l]!=="string"||!names[l]){let n=blank(l).name;try{const o=JSON.parse(localStorage.getItem(key(l))||"null");if(o&&o.name)n=String(o.name).slice(0,40)}catch(e){}names[l]=n}
+reset(L);try{load(JSON.parse(localStorage.getItem(key(L))||"null"))}catch(e){lsOK=false}
+function saveMeta(){names[L]=S.name;try{localStorage.setItem(LK,JSON.stringify({active:L,names}))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(key(L),JSON.stringify(S));lsOK=true}catch(e){lsOK=false}saveMeta();setStatus()}
 let mode="local";
 function setStatus(m){if(m)mode=m;$("status").textContent=mode==="cloud"?"Saved to your Claude account":lsOK?"Saved on this device":"Not saved here: copy a backup"}
 
@@ -302,7 +314,7 @@ $("rem").onclick=()=>{
  S.count--;S.mt=Date.now();S.text=S.text.filter(t=>!(Number.isInteger(t)&&t<100&&t>=S.count));
  queue("meta");grid();prog();go(Math.min(S.cur,S.count-1));
 };
-$("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta")};
+$("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta");const b=document.querySelector('#langs [data-l="'+L+'"]');if(b)b.textContent=S.name||blank(L).name};
 
 /* ---------- tabs ---------- */
 function tab(v){for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-selected",b.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;if(v==="write"){kb();out()}if(v==="save")$("bk").value=backup();if(v==="draw")size()}
@@ -325,21 +337,27 @@ const hasC=typeof claude!=="undefined"&&claude&&claude.use;
 const Q=new Set();let busy=false;
 if(hasC){
  claude.use("downloads").then(d=>{dl=d}).catch(()=>{});
+ syncDb();
+}
+const col=()=>L?"glyphs"+(L+1):"glyphs",metaP=()=>L?"meta/main"+(L+1):"meta/main";
+let gen=0;
+function syncDb(){if(!hasC)return;const my=++gen;
  (async()=>{try{
-  const d=await claude.use("db");if(!d)return;
-  const cs=await d.collection("glyphs").get(),ms=await d.doc("meta/main").get();
+  const d=await claude.use("db");if(!d||my!==gen)return;
+  const cs=await d.collection(col()).get(),ms=await d.doc(metaP()).get();
+  if(my!==gen)return;
   db=d;const cached=cs.metadata&&cs.metadata.fromCache,seen=new Set();
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
   if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);S.count=clamp(Math.round(num(m.count,S.count)),1,MAX);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
   ready=true;setStatus("cloud");saveLocal();all();flush();
- }catch(e){db=null}})();
+ }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
 async function flush(){if(!db||!ready||busy)return;busy=true;try{while(Q.size){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc("meta/main").set({name:S.name,count:S.count,t:S.mt||Date.now()});
- else{const i=+k,o=S.g[i];await db.doc("glyphs/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,t:S.mt||Date.now()});
+ else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
  setStatus("cloud")}catch(e){setStatus("local")}busy=false}
 
 /* ---------- backup ---------- */
@@ -415,7 +433,14 @@ $("popsave").onclick=()=>{if(picBlob)save(picBlob,fname(" message.png"),"popmsg"
 $("popx").onclick=()=>{$("pop").hidden=true};
 $("pop").onclick=e=>{if(e.target.id==="pop")$("pop").hidden=true};
 
-function all(){$("name").value=S.name;if(!live(S.cur))S.cur=0;shownGrp="";pens();prog();go(S.cur);if(!$("v-write").hidden){kb();out()}if(!$("v-save").hidden)$("bk").value=backup()}
+function langs(){$("langs").innerHTML=names.map((n,l)=>'<button role="tab" data-l="'+l+'" aria-selected="'+(l===L)+'">'+esc(n||blank(l).name)+"</button>").join("")}
+let switching=false;
+$("langs").onclick=async e=>{const b=e.target.closest("button");if(!b||switching)return;const l=+b.dataset.l;if(l===L)return;switching=true;
+ for(let n=0;n<60&&db&&(busy||Q.size);n++){if(!busy)flush();await new Promise(r=>setTimeout(r,50))}
+ saveLocal();Q.clear();ready=false;db=null;
+ L=l;reset(l);try{load(JSON.parse(localStorage.getItem(key(l))||"null"))}catch(e){}
+ for(const k in H)delete H[k];act=null;pid=null;saveMeta();all();setStatus("local");syncDb();switching=false};
+function all(){names[L]=S.name;langs();$("name").value=S.name;if(!live(S.cur))S.cur=0;shownGrp="";pens();prog();go(S.cur);if(!$("v-write").hidden){kb();out()}if(!$("v-save").hidden)$("bk").value=backup()}
 all();setStatus();
 }
 </script>
