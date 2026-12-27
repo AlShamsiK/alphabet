@@ -37,6 +37,12 @@ header{background:var(--blue);color:#fff;padding:22px 0 0}
 .langs::-webkit-scrollbar{display:none}
 .langs button{flex:none;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;min-height:40px;padding:0 16px;font-size:15px;max-width:13em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .langs button[aria-selected=true]{background:#fff;color:var(--blue)}
+.ttl{display:flex;align-items:flex-end;gap:14px;flex:1 1 20em}
+#flagbtn{flex:none;width:78px;height:54px;padding:0;background:rgba(255,255,255,.14);border:2px dashed rgba(255,255,255,.65);border-radius:10px;color:#fff;font-size:14px}
+#flagbtn.has{border:0;background:transparent}
+#flagbtn svg{width:100%;height:100%;display:block}
+.langs button svg{width:24px;height:16px;vertical-align:-3px;margin-right:6px}
+
 nav{display:flex;gap:6px;margin-top:18px}
 nav button{background:transparent;border:0;border-radius:14px 14px 0 0;color:#fff;padding:0 22px;min-height:48px;font-size:17px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
@@ -45,12 +51,13 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
  <div class="wrap">
   <div class="langs" id="langs" role="tablist" aria-label="Languages"></div>
   <div class="top">
-   <input id="name" value="My alphabet" maxlength="40" aria-label="Name of your language">
+   <div class="ttl"><button id="flagbtn" aria-label="Design this language's flag">+ Flag</button><input id="name" value="My alphabet" maxlength="40" aria-label="Name of your language"></div>
    <div class="meta"><span id="prog">0 of 65 drawn</span><span id="status">Saved on this device</span></div>
   </div>
   <nav role="tablist">
    <button role="tab" data-v="draw" aria-selected="true">Draw</button>
    <button role="tab" data-v="write" aria-selected="false">Write</button>
+   <button role="tab" data-v="flag" aria-selected="false">Flag</button>
    <button role="tab" data-v="save" aria-selected="false">Save</button>
   </nav>
  </div>
@@ -80,7 +87,7 @@ main{padding:22px 0 60px}
 .sayrow input{flex:1;font:600 16px Nunito,sans-serif;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--paper);color:var(--coral)}
 .slot.empty b{position:static;font-size:20px;opacity:.5}
 .slot[aria-current=true]{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral)}
-svg path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+svg.g path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .hint{color:var(--soft);font-size:14px;margin:6px 0 0}
 .seg{display:flex;background:var(--card);border-radius:16px;padding:4px;gap:4px;flex-wrap:wrap}
 .seg button{border:0;background:transparent;border-radius:12px;padding:0 12px}
@@ -143,6 +150,42 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
 .how ol{padding-left:1.3em;margin:8px 0 0}
 .how li{margin-bottom:8px}
 </style>
+<style>
+.flagwrap{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:860px){.flagwrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+#stage{width:100%;display:block;touch-action:none;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/20px 20px;border-radius:14px}
+.fctl{display:grid;gap:12px}
+.fctl h3{font-size:18px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;min-width:80px;background:var(--paper)}
+.chips button svg{width:48px;height:32px;color:var(--blue)}
+.chips button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid var(--line)}
+.sw button[aria-pressed=true]{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral)}
+.sw input{width:48px;height:48px;padding:0;border:0;background:none}
+.sl{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center;gap:8px;margin-top:10px;font-weight:700;font-size:14px}
+.sl input{width:100%;accent-color:var(--coral);min-height:32px}
+</style>
+<section class="view" id="v-flag" hidden>
+ <div class="row sp" style="margin-bottom:12px"><h2>Flag for <span id="fname"></span></h2><div class="row"><button id="fundo">Undo</button><button id="fpic">Save as picture</button><button id="fdone" class="go">Done</button></div></div>
+ <p class="msg" id="fmsg"></p>
+ <div class="flagwrap">
+  <div class="pad"><svg id="stage" viewBox="-12 -12 324 224" aria-label="Your flag"></svg><p class="hint">Tap a shape to change it. Drag it to move it.</p></div>
+  <div class="fctl">
+   <div class="pad" id="fsel" hidden><h3>Selected <span id="fseln"></span></h3><div class="sw" id="fcol"></div>
+    <label class="sl">Width <input type="range" id="fw" min="10" max="420"></label>
+    <label class="sl">Height <input type="range" id="fh" min="10" max="420"></label>
+    <label class="sl">Turn <input type="range" id="fr" min="-180" max="180"></label>
+    <div class="row" style="margin-top:12px"><button id="ffront">To front</button><button id="fback">To back</button><button id="fcopy">Copy</button><button id="fdel">Delete</button></div></div>
+   <div class="pad"><h3>Flag shape</h3><div class="chips" id="fshape"></div></div>
+   <div class="pad"><h3>Background color</h3><div class="sw" id="fbg"></div></div>
+   <div class="pad"><h3>Add a shape</h3><div class="chips" id="fadd"></div></div>
+   <div class="pad"><h3>Start from a pattern</h3><div class="chips" id="fpat"></div></div>
+  </div>
+ </div>
+</section>
+
 <section class="view" id="v-save" hidden>
  <div class="cards">
   <div class="pad">
@@ -199,8 +242,8 @@ const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
 const MAX=LET.length,PENS=[28,48,72],NL=6,LK="alpha-maker-langs";
 const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
-const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},say:{},text:[],mt:0});
-let L=0,names=[];
+const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},say:{},flag:null,text:[],mt:0});
+let L=0,names=[],flags=[];
 const $=id=>document.getElementById(id);
 const S=blank(0);
 function reset(l){for(const k in S)delete S[k];Object.assign(S,blank(l))}
@@ -217,6 +260,17 @@ const order=()=>[...ids("L"),...ids("N"),...ids("P")];
 const free=i=>i>=200+NAMED;
 const label=i=>i<100?"Letter "+(i+1):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
+const FSH={rect:"M0 0H300V200H0Z",square:"M50 0H250V200H50Z",pennant:"M0 0L300 100L0 200Z",swallow:"M0 0H300L225 100L300 200H0Z",peaks:"M0 0L250 95H95L250 200H0Z",round:"M150 0A100 100 0 1 1 150 200A100 100 0 1 1 150 0Z"};
+const FSN={rect:"Rectangle",square:"Square",pennant:"Pennant",swallow:"Swallowtail",peaks:"Two peaks",round:"Round"};
+const STAR=(()=>{let d="";for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?20:50;d+=(k?"L":"M")+(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)+4).toFixed(1)}return d+"Z"})();
+const SHP={rect:"M-50-50H50V50H-50Z",circle:"M50 0A50 50 0 1 1-50 0A50 50 0 1 1 50 0Z",star:STAR,tri:"M0-50L50 50H-50Z",moon:"M25-50A50 50 0 0 0 25 50A20 50 0 0 1 25-50Z",diamond:"M0-50L50 0L0 50L-50 0Z"};
+const SHN={rect:"Rectangle",circle:"Circle",star:"Star",tri:"Triangle",moon:"Moon",diamond:"Diamond"};
+let fid=0;
+const tf=it=>'translate('+it.x+' '+it.y+') rotate('+it.r+') scale('+(it.w/100)+' '+(it.h/100)+')';
+function flagInner(f,sel){const id="fc"+(fid++),o=FSH[f.shape],it=f.items[sel];
+ return '<defs><clipPath id="'+id+'"><path d="'+o+'"/></clipPath></defs><path d="'+o+'" fill="'+f.bg+'"/><g clip-path="url(#'+id+')">'+f.items.map((s,k)=>'<path data-k="'+k+'" d="'+SHP[s.t]+'" fill="'+s.c+'" transform="'+tf(s)+'"/>').join("")+'</g><path d="'+o+'" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'+(it?'<rect x="-50" y="-50" width="100" height="100" transform="'+tf(it)+'" fill="none" stroke="#ff5a3c" stroke-width="2.5" stroke-dasharray="7 5" vector-effect="non-scaling-stroke" pointer-events="none"/>':"")}
+const flagSVG=(f,attrs)=>'<svg viewBox="0 0 300 200" '+attrs+'>'+flagInner(f,-1)+"</svg>";
+function cleanFlag(f){if(!f||typeof f!=="object"||!FSH[f.shape])return null;const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#ffffff";return{shape:f.shape,bg:hex(f.bg),items:(Array.isArray(f.items)?f.items:[]).filter(it=>it&&SHP[it.t]).slice(0,60).map(it=>({t:it.t,x:clamp(num(it.x,150),-200,500),y:clamp(num(it.y,100),-200,400),w:clamp(num(it.w,80),5,500),h:clamp(num(it.h,80),5,500),r:clamp(num(it.r,0),-180,180),c:hex(it.c)}))}}
 function cleanSay(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k,v=o[k];if(isId(i)&&typeof v==="string"&&v.trim())s[i]=v.slice(0,30)}return s}
 function load(o){
  if(!o||typeof o!=="object")return false;
@@ -227,13 +281,14 @@ function load(o){
  S.g={};const g=o.g||o.glyphs||{};
  for(const k in g){const i=+k;if(isId(i)){const v=g[k];const s=clean(Array.isArray(v)?v:v&&v.s);if(s.length)S.g[i]={s,t:num(v.t,Date.now())}}}
  if(Array.isArray(o.text))S.text=o.text.filter(t=>t===" "||t==="\n"||isId(t)).slice(0,2000);
- S.say=cleanSay(o.say);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
+ S.say=cleanSay(o.say);S.flag=cleanFlag(o.flag);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
  return true;
 }
-try{const m=JSON.parse(localStorage.getItem(LK)||"null");if(m){L=clamp(Math.round(num(m.active,0)),0,NL-1);if(Array.isArray(m.names))names=m.names.map(String)}}catch(e){}
+try{const m=JSON.parse(localStorage.getItem(LK)||"null");if(m){L=clamp(Math.round(num(m.active,0)),0,NL-1);if(Array.isArray(m.names))names=m.names.map(String);if(Array.isArray(m.flags))flags=m.flags.map(cleanFlag)}}catch(e){}
+for(let l=0;l<NL;l++)if(flags[l]===undefined){flags[l]=null;try{const o=JSON.parse(localStorage.getItem(key(l))||"null");if(o)flags[l]=cleanFlag(o.flag)}catch(e){}}
 for(let l=0;l<NL;l++)if(typeof names[l]!=="string"||!names[l]){let n=blank(l).name;try{const o=JSON.parse(localStorage.getItem(key(l))||"null");if(o&&o.name)n=String(o.name).slice(0,40)}catch(e){}names[l]=n}
 reset(L);try{load(JSON.parse(localStorage.getItem(key(L))||"null"))}catch(e){lsOK=false}
-function saveMeta(){names[L]=S.name;try{localStorage.setItem(LK,JSON.stringify({active:L,names}))}catch(e){}}
+function saveMeta(){names[L]=S.name;flags[L]=S.flag;try{localStorage.setItem(LK,JSON.stringify({active:L,names,flags}))}catch(e){}}
 function saveLocal(){try{localStorage.setItem(key(L),JSON.stringify(S));lsOK=true}catch(e){lsOK=false}saveMeta();setStatus()}
 let mode="local";
 function setStatus(m){if(m)mode=m;$("status").textContent=mode==="cloud"?"Saved to your Claude account":lsOK?"Saved on this device":"Not saved here: copy a backup"}
@@ -242,7 +297,7 @@ const strokes=i=>(S.g[i]&&S.g[i].s)||[];
 const drawn=i=>strokes(i).length>0;
 function bbox(s){let a=1e9,b=-1e9;for(const k of s)for(let j=0;j<k.p.length;j+=2){a=Math.min(a,k.p[j]-k.w/2);b=Math.max(b,k.p[j]+k.w/2)}return a>b?null:[a,b]}
 function pathD(k){const p=k.p;let d="M"+p[0]+" "+p[1];if(p.length===2)return d+"l0.1 0";for(let j=2;j<p.length;j+=2)d+="L"+p[j]+" "+p[j+1];return d}
-function svg(i,trim){const s=strokes(i);let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
+function svg(i,trim){const s=strokes(i);let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg class="g" viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
 
 /* ---------- drawing ---------- */
 const cv=$("cv"),H={};
@@ -322,10 +377,10 @@ $("rem").onclick=()=>{
  S.count--;S.mt=Date.now();S.text=S.text.filter(t=>!(Number.isInteger(t)&&t<100&&t>=S.count));
  queue("meta");grid();prog();go(Math.min(S.cur,S.count-1));
 };
-$("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta");const b=document.querySelector('#langs [data-l="'+L+'"]');if(b)b.textContent=S.name||blank(L).name};
+$("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta");names[L]=S.name;langs();$("fname").textContent=S.name};
 
 /* ---------- tabs ---------- */
-function tab(v){for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-selected",b.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;if(v==="write"){kb();out()}if(v==="save")$("bk").value=backup();if(v==="draw")size()}
+function tab(v){for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-selected",b.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;if(v==="write"){kb();out()}if(v==="save")$("bk").value=backup();if(v==="draw")size();if(v==="flag")renderFlag()}
 document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)tab(b.dataset.v)};
 
 /* ---------- write ---------- */
@@ -358,18 +413,18 @@ function syncDb(){if(!hasC)return;const my=++gen;
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
-  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);S.count=clamp(Math.round(num(m.count,S.count)),1,MAX);if(m.say)S.say=cleanSay(m.say);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
+  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);S.count=clamp(Math.round(num(m.count,S.count)),1,MAX);if(m.say)S.say=cleanSay(m.say);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
   ready=true;setStatus("cloud");saveLocal();all();flush();
  }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
 async function flush(){if(!db||!ready||busy)return;busy=true;try{while(Q.size){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,t:S.mt||Date.now()});
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,t:S.mt||Date.now()});
  else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
  setStatus("cloud")}catch(e){setStatus("local")}busy=false}
 
 /* ---------- backup ---------- */
-function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:3,name:S.name,count:S.count,g,say})}
+function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:4,name:S.name,count:S.count,g,say,flag:S.flag})}
 const fname=ext=>(S.name.replace(/[^A-Za-z0-9 _-]/g,"").trim()||"My alphabet")+ext;
 const solo=!hasC;
 function plain(data,file){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -441,14 +496,69 @@ $("popsave").onclick=()=>{if(picBlob)save(picBlob,fname(" message.png"),"popmsg"
 $("popx").onclick=()=>{$("pop").hidden=true};
 $("pop").onclick=e=>{if(e.target.id==="pop")$("pop").hidden=true};
 
-function langs(){$("langs").innerHTML=names.map((n,l)=>'<button role="tab" data-l="'+l+'" aria-selected="'+(l===L)+'">'+esc(n||blank(l).name)+"</button>").join("")}
+function langs(){$("langs").innerHTML=names.map((n,l)=>'<button role="tab" data-l="'+l+'" aria-selected="'+(l===L)+'">'+(flags[l]?flagSVG(flags[l],'aria-hidden="true"'):"")+esc(n||blank(l).name)+"</button>").join("")}
+/* ---------- flag ---------- */
+const PAL=["#d62828","#f77f00","#fcbf49","#2a9d8f","#1d7a3a","#2b44e0","#0b1d51","#7b2cbf","#ff70a6","#8d5524","#ffffff","#141414"];
+let fsel=-1,drag=null,fstack=[],lastSnap=0,ft=0;
+const F=()=>S.flag||{shape:"rect",bg:"#ffffff",items:[]};
+const edit=()=>S.flag||(S.flag=JSON.parse(JSON.stringify(F())));
+function fsnap(force){const now=Date.now();if(force||now-lastSnap>700){fstack.push(JSON.stringify(S.flag||null));if(fstack.length>50)fstack.shift()}lastSnap=now}
+function fsave(now){clearTimeout(ft);const go2=()=>{S.mt=Date.now();saveLocal();queue("meta");flagHeader();langs()};if(now)go2();else ft=setTimeout(go2,300)}
+function flagHeader(){const b=$("flagbtn");b.classList.toggle("has",!!S.flag);b.innerHTML=S.flag?flagSVG(S.flag,'aria-hidden="true"'):"+ Flag"}
+const R=(x,y,w,h,c)=>({t:"rect",x,y,w,h,r:0,c});
+const PAT={plain:["Plain",()=>["#2b44e0",[]]],two:["Two stripes",()=>["#d62828",[R(150,150,320,100,"#ffffff")]]],three:["Three stripes",()=>["#1d7a3a",[R(150,100,320,68,"#ffffff"),R(150,167,320,68,"#141414")]]],cols:["Three columns",()=>["#2b44e0",[R(150,100,100,220,"#ffffff"),R(250,100,100,220,"#d62828")]]],cross:["Cross",()=>["#d62828",[R(105,100,44,220,"#ffffff"),R(150,100,320,44,"#ffffff")]]],diag:["Diagonal",()=>["#2b44e0",[{t:"rect",x:150,y:100,w:420,h:60,r:-34,c:"#fcbf49"}]]]};
+const fbtn=(attr,body,name)=>'<button '+attr+'>'+body+'<span>'+name+'</span></button>';
+$("fshape").innerHTML=Object.keys(FSH).map(s=>fbtn('data-s="'+s+'"','<svg viewBox="-5 -5 310 210" aria-hidden="true"><path d="'+FSH[s]+'" fill="currentColor"/></svg>',FSN[s])).join("");
+$("fpat").innerHTML=Object.keys(PAT).map(p=>{const [bg,items]=PAT[p][1]();return fbtn('data-p="'+p+'"',flagSVG({shape:"rect",bg,items},'aria-hidden="true"'),PAT[p][0])}).join("");
+$("fadd").innerHTML=Object.keys(SHP).map(t=>fbtn('data-a="'+t+'"','<svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="'+SHP[t]+'" fill="currentColor"/></svg>',SHN[t])).join("");
+const swatches=id=>PAL.map(c=>'<button data-c="'+c+'" style="background:'+c+'" aria-label="Color '+c+'"></button>').join("")+'<input type="color" id="'+id+'" aria-label="Pick any color">';
+$("fbg").innerHTML=swatches("fbgc");$("fcol").innerHTML=swatches("fcolc");
+const item=()=>S.flag&&S.flag.items[fsel];
+function renderFlag(){
+ const f=F(),it=item();if(!it)fsel=-1;
+ $("stage").innerHTML=flagInner(f,fsel);$("fname").textContent=S.name;
+ for(const b of document.querySelectorAll("#fshape button"))b.setAttribute("aria-pressed",b.dataset.s===f.shape);
+ for(const b of document.querySelectorAll("#fbg button"))b.setAttribute("aria-pressed",b.dataset.c===f.bg);
+ $("fbgc").value=f.bg;$("fsel").hidden=!it;$("fundo").disabled=!fstack.length;
+ if(it){for(const b of document.querySelectorAll("#fcol button"))b.setAttribute("aria-pressed",b.dataset.c===it.c);$("fcolc").value=it.c;$("fw").value=it.w;$("fh").value=it.h;$("fr").value=it.r;$("fseln").textContent=SHN[it.t]}
+}
+function pt(e){const s=$("stage"),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
+$("stage").addEventListener("pointerdown",e=>{const k=e.target.closest("[data-k]");if(!k||!S.flag){fsel=-1;renderFlag();return}
+ e.preventDefault();fsel=+k.dataset.k;const it=item();drag={id:e.pointerId,p:pt(e),x:it.x,y:it.y,pre:JSON.stringify(S.flag),moved:false};try{$("stage").setPointerCapture(e.pointerId)}catch(_){}renderFlag()});
+$("stage").addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;const it=item();if(!it)return;const p=pt(e);
+ if(!drag.moved){drag.moved=true;fstack.push(drag.pre);if(fstack.length>50)fstack.shift()}
+ it.x=Math.round(clamp(drag.x+p.x-drag.p.x,-150,450));it.y=Math.round(clamp(drag.y+p.y-drag.p.y,-150,350));renderFlag()});
+const fend=e=>{if(!drag||e.pointerId!==drag.id)return;const m=drag.moved;drag=null;if(m)fsave(true)};
+$("stage").addEventListener("pointerup",fend);$("stage").addEventListener("pointercancel",fend);
+$("fshape").onclick=e=>{const b=e.target.closest("button");if(!b)return;fsnap(1);edit().shape=b.dataset.s;renderFlag();fsave(1)};
+$("fpat").onclick=e=>{const b=e.target.closest("button");if(!b)return;fsnap(1);const f=edit(),[bg,items]=PAT[b.dataset.p][1]();f.bg=bg;f.items=items;fsel=-1;renderFlag();fsave(1)};
+$("fadd").onclick=e=>{const b=e.target.closest("button");if(!b)return;const f=edit();if(f.items.length>=60)return;fsnap(1);const t=b.dataset.a,used=new Set([f.bg,...f.items.map(i=>i.c)]),c=PAL.find(c=>!used.has(c))||PAL[0];
+ f.items.push({t,x:150,y:100,w:t==="rect"?140:80,h:t==="rect"?50:80,r:0,c});fsel=f.items.length-1;renderFlag();fsave(1)};
+$("fbg").onclick=e=>{const b=e.target.closest("button");if(!b)return;fsnap(1);edit().bg=b.dataset.c;renderFlag();fsave(1)};
+$("fbgc").oninput=()=>{fsnap();edit().bg=$("fbgc").value;renderFlag();fsave()};
+$("fcol").onclick=e=>{const b=e.target.closest("button"),it=item();if(!b||!it)return;fsnap(1);it.c=b.dataset.c;renderFlag();fsave(1)};
+$("fcolc").oninput=()=>{const it=item();if(!it)return;fsnap();it.c=$("fcolc").value;renderFlag();fsave()};
+for(const [id,k] of [["fw","w"],["fh","h"],["fr","r"]])$(id).oninput=()=>{const it=item();if(!it)return;fsnap();it[k]=+$(id).value;renderFlag();fsave()};
+const mv=fn=>()=>{const it=item();if(!it)return;fsnap(1);fn(S.flag.items,it);renderFlag();fsave(1)};
+$("ffront").onclick=mv((a,it)=>{a.splice(fsel,1);a.push(it);fsel=a.length-1});
+$("fback").onclick=mv((a,it)=>{a.splice(fsel,1);a.unshift(it);fsel=0});
+$("fcopy").onclick=mv((a,it)=>{if(a.length>=60)return;a.push({...it,x:it.x+18,y:it.y+18});fsel=a.length-1});
+$("fdel").onclick=mv((a)=>{a.splice(fsel,1);fsel=-1});
+$("fundo").onclick=()=>{if(!fstack.length)return;S.flag=cleanFlag(JSON.parse(fstack.pop()));fsel=-1;renderFlag();fsave(1)};
+$("fdone").onclick=()=>tab("draw");
+$("flagbtn").onclick=()=>tab("flag");
+$("fpic").onclick=()=>{if(!S.flag){$("fmsg").textContent="Design the flag first.";return}
+ const src='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" '+flagSVG(S.flag,"").slice(5),img=new Image(),u=URL.createObjectURL(new Blob([src],{type:"image/svg+xml"}));
+ img.onload=()=>{const c=document.createElement("canvas");c.width=1200;c.height=800;c.getContext("2d").drawImage(img,0,0,1200,800);URL.revokeObjectURL(u);c.toBlob(b=>{if(b)save(b,fname(" flag.png"),"fmsg")},"image/png")};
+ img.onerror=()=>{$("fmsg").textContent="The picture couldn't be made here."};img.src=u};
+
 let switching=false;
 $("langs").onclick=async e=>{const b=e.target.closest("button");if(!b||switching)return;const l=+b.dataset.l;if(l===L)return;switching=true;
  for(let n=0;n<60&&db&&(busy||Q.size);n++){if(!busy)flush();await new Promise(r=>setTimeout(r,50))}
  saveLocal();Q.clear();ready=false;db=null;
  L=l;reset(l);try{load(JSON.parse(localStorage.getItem(key(l))||"null"))}catch(e){}
  for(const k in H)delete H[k];act=null;pid=null;saveMeta();all();setStatus("local");syncDb();switching=false};
-function all(){names[L]=S.name;langs();$("name").value=S.name;if(!live(S.cur))S.cur=0;shownGrp="";pens();prog();go(S.cur);if(!$("v-write").hidden){kb();out()}if(!$("v-save").hidden)$("bk").value=backup()}
+function all(){names[L]=S.name;flags[L]=S.flag;fstack=[];fsel=-1;langs();flagHeader();if(!$("v-flag").hidden)renderFlag();$("name").value=S.name;if(!live(S.cur))S.cur=0;shownGrp="";pens();prog();go(S.cur);if(!$("v-write").hidden){kb();out()}if(!$("v-save").hidden)$("bk").value=backup()}
 all();setStatus();
 }
 </script>
