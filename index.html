@@ -181,6 +181,7 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
    <div class="pad"><h3>Flag shape</h3><div class="chips" id="fshape"></div></div>
    <div class="pad"><h3>Background color</h3><div class="sw" id="fbg"></div></div>
    <div class="pad"><h3>Add a shape</h3><div class="chips" id="fadd"></div></div>
+   <div class="pad"><h3>Start from a real flag</h3><div class="chips" id="freal"></div></div>
    <div class="pad"><h3>Start from a pattern</h3><div class="chips" id="fpat"></div></div>
   </div>
  </div>
@@ -263,8 +264,8 @@ function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isAr
 const FSH={rect:"M0 0H300V200H0Z",square:"M50 0H250V200H50Z",pennant:"M0 0L300 100L0 200Z",swallow:"M0 0H300L225 100L300 200H0Z",peaks:"M0 0L250 95H95L250 200H0Z",round:"M150 0A100 100 0 1 1 150 200A100 100 0 1 1 150 0Z"};
 const FSN={rect:"Rectangle",square:"Square",pennant:"Pennant",swallow:"Swallowtail",peaks:"Two peaks",round:"Round"};
 const STAR=(()=>{let d="";for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?20:50;d+=(k?"L":"M")+(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)+4).toFixed(1)}return d+"Z"})();
-const SHP={rect:"M-50-50H50V50H-50Z",circle:"M50 0A50 50 0 1 1-50 0A50 50 0 1 1 50 0Z",star:STAR,tri:"M0-50L50 50H-50Z",moon:"M25-50A50 50 0 0 0 25 50A20 50 0 0 1 25-50Z",diamond:"M0-50L50 0L0 50L-50 0Z"};
-const SHN={rect:"Rectangle",circle:"Circle",star:"Star",tri:"Triangle",moon:"Moon",diamond:"Diamond"};
+const SHP={rect:"M-50-50H50V50H-50Z",circle:"M50 0A50 50 0 1 1-50 0A50 50 0 1 1 50 0Z",star:STAR,tri:"M0-50L50 50H-50Z",moon:"M25-50A50 50 0 0 0 25 50A20 50 0 0 1 25-50Z",diamond:"M0-50L50 0L0 50L-50 0Z",trap:"M-50-50L50-17L50 17L-50 50Z"};
+const SHN={rect:"Rectangle",circle:"Circle",star:"Star",tri:"Triangle",moon:"Moon",diamond:"Diamond",trap:"Trapezoid"};
 let fid=0;
 const tf=it=>'translate('+it.x+' '+it.y+') rotate('+it.r+') scale('+(it.w/100)+' '+(it.h/100)+')';
 function flagInner(f,sel){const id="fc"+(fid++),o=FSH[f.shape],it=f.items[sel];
@@ -507,9 +508,24 @@ function fsave(now){clearTimeout(ft);const go2=()=>{S.mt=Date.now();saveLocal();
 function flagHeader(){const b=$("flagbtn");b.classList.toggle("has",!!S.flag);b.innerHTML=S.flag?flagSVG(S.flag,'aria-hidden="true"'):"+ Flag"}
 const R=(x,y,w,h,c)=>({t:"rect",x,y,w,h,r:0,c});
 const PAT={plain:["Plain",()=>["#2b44e0",[]]],two:["Two stripes",()=>["#d62828",[R(150,150,320,100,"#ffffff")]]],three:["Three stripes",()=>["#1d7a3a",[R(150,100,320,68,"#ffffff"),R(150,167,320,68,"#141414")]]],cols:["Three columns",()=>["#2b44e0",[R(150,100,100,220,"#ffffff"),R(250,100,100,220,"#d62828")]]],cross:["Cross",()=>["#d62828",[R(105,100,44,220,"#ffffff"),R(150,100,320,44,"#ffffff")]]],diag:["Diagonal",()=>["#2b44e0",[{t:"rect",x:150,y:100,w:420,h:60,r:-34,c:"#fcbf49"}]]]};
+const I=(t,x,y,w,h,c,r=0)=>({t,x,y,w,h,r,c}),ST=(x,y,s,c)=>I("star",x,y,s,s,c);
+const REAL={
+ uae:["UAE",()=>({shape:"rect",bg:"#00732f",items:[R(150,100,320,67,"#ffffff"),R(150,167,320,67,"#000000"),R(37.5,100,75,220,"#c8102e")]})],
+ saudi:["Saudi Arabia",()=>({shape:"rect",bg:"#006c35",items:[R(140,150,170,7,"#ffffff"),R(228,150,5,22,"#ffffff"),R(243,150,26,8,"#ffffff")]})],
+ usa:["USA",()=>{const it=[];for(let k=0;k<13;k+=2)it.push(R(150,(k+.5)*200/13,320,200/13+.6,"#b22234"));it.push(R(60,53.85,120,107.7,"#3c3b6e"));for(let r=0;r<9;r++){const y=(r+1)*10.77;if(r%2)for(let k=1;k<=5;k++)it.push(ST(20*k,y,8.5,"#ffffff"));else for(let k=0;k<6;k++)it.push(ST(10+20*k,y,8.5,"#ffffff"))}return{shape:"rect",bg:"#ffffff",items:it}}],
+ ohio:["Ohio",()=>{const it=[R(150,20,320,40,"#bf0a30"),R(150,100,320,40,"#bf0a30"),R(150,180,320,40,"#bf0a30"),I("tri",75,100,200,150,"#002868",90),I("circle",55,100,44,44,"#ffffff"),I("circle",55,100,30,30,"#bf0a30")];for(let k=0;k<17;k++){const a=-Math.PI/2+k*2*Math.PI/17;it.push(ST(Math.round(55+38*Math.cos(a)),Math.round(100+38*Math.sin(a)),11,"#ffffff"))}return{shape:"swallow",bg:"#ffffff",items:it}}],
+ texas:["Texas",()=>({shape:"rect",bg:"#ffffff",items:[R(200,150,200,100,"#bf0a30"),R(50,100,100,220,"#002868"),ST(50,100,62,"#ffffff")]})],
+ sudan:["Sudan",()=>({shape:"rect",bg:"#d21034",items:[R(150,100,320,67,"#ffffff"),R(150,167,320,67,"#000000"),I("tri",50,100,200,100,"#007229",90)]})],
+ kuwait:["Kuwait",()=>({shape:"rect",bg:"#007a3d",items:[R(150,100,320,67,"#ffffff"),R(150,167,320,67,"#ce1126"),I("trap",37.5,100,75,200,"#000000")]})],
+ germany:["Germany",()=>({shape:"rect",bg:"#000000",items:[R(150,100,320,67,"#dd0000"),R(150,167,320,67,"#ffce00")]})],
+ france:["France",()=>({shape:"rect",bg:"#ffffff",items:[R(50,100,100,220,"#0055a4"),R(250,100,100,220,"#ef4135")]})],
+ uk:["UK",()=>({shape:"rect",bg:"#012169",items:[I("rect",150,100,400,40,"#ffffff",33.69),I("rect",150,100,400,40,"#ffffff",-33.69),I("rect",150,100,400,13,"#c8102e",33.69),I("rect",150,100,400,13,"#c8102e",-33.69),R(150,100,67,220,"#ffffff"),R(150,100,320,67,"#ffffff"),R(150,100,40,220,"#c8102e"),R(150,100,320,40,"#c8102e")]})],
+ poland:["Poland",()=>({shape:"rect",bg:"#ffffff",items:[R(150,150,320,100,"#dc143c")]})]};
 const fbtn=(attr,body,name)=>'<button '+attr+'>'+body+'<span>'+name+'</span></button>';
 $("fshape").innerHTML=Object.keys(FSH).map(s=>fbtn('data-s="'+s+'"','<svg viewBox="-5 -5 310 210" aria-hidden="true"><path d="'+FSH[s]+'" fill="currentColor"/></svg>',FSN[s])).join("");
 $("fpat").innerHTML=Object.keys(PAT).map(p=>{const [bg,items]=PAT[p][1]();return fbtn('data-p="'+p+'"',flagSVG({shape:"rect",bg,items},'aria-hidden="true"'),PAT[p][0])}).join("");
+$("freal").innerHTML=Object.keys(REAL).map(k=>fbtn('data-f="'+k+'"',flagSVG(REAL[k][1](),'aria-hidden="true"'),REAL[k][0])).join("");
+$("freal").onclick=e=>{const b=e.target.closest("button");if(!b)return;fsnap(1);S.flag=cleanFlag(REAL[b.dataset.f][1]());fsel=-1;renderFlag();fsave(1)};
 $("fadd").innerHTML=Object.keys(SHP).map(t=>fbtn('data-a="'+t+'"','<svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="'+SHP[t]+'" fill="currentColor"/></svg>',SHN[t])).join("");
 const swatches=id=>PAL.map(c=>'<button data-c="'+c+'" style="background:'+c+'" aria-label="Color '+c+'"></button>').join("")+'<input type="color" id="'+id+'" aria-label="Pick any color">';
 $("fbg").innerHTML=swatches("fbgc");$("fcol").innerHTML=swatches("fcolc");
