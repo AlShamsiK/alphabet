@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Alphabet">
 <title>Alphabet maker</title>
-<meta name="claude:search" content="A drawing studio for inventing your own alphabet: draw each letter by hand with a finger or stylus, then type with your letters on an on-screen keyboard. Messages can be saved as pictures, and the whole alphabet can be exported as a font file or a backup. Like a handwriting font maker or a conlang script designer.">
+<meta name="claude:search" content="A drawing studio for inventing your own alphabet: draw each letter by hand with a finger or stylus, then type with your letters on an on-screen keyboard. Keep several languages, each with a flag, sounds and a word list, play a letter quiz, decode messages, and share a language as a file. The letters export as a font. Like a handwriting font maker or a conlang script designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -33,23 +33,26 @@ header{background:var(--blue);color:#fff;padding:22px 0 0}
 .meta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-weight:700}
 #prog{background:#fff;color:var(--blue);border-radius:99px;padding:4px 12px}
 #status{opacity:.85;font-size:14px}
-.langs{display:flex;gap:6px;overflow-x:auto;padding-bottom:16px;scrollbar-width:none}
-.langs::-webkit-scrollbar{display:none}
-.langs button{flex:none;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;min-height:40px;padding:0 16px;font-size:15px;max-width:13em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.langs button[aria-selected=true]{background:#fff;color:var(--blue)}
+.hometop{padding-bottom:24px}
+.hometop h1{font-size:clamp(34px,6vw,52px)}
+.hometop p{margin:8px 0 0;font-size:18px}
+#homebtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;min-height:44px;margin-bottom:14px}
+body[data-v=home] :is(.top,nav,#homebtn),body:not([data-v=home]) .hometop{display:none}
 .ttl{display:flex;align-items:flex-end;gap:14px;flex:1 1 20em}
 #flagbtn{flex:none;width:78px;height:54px;padding:0;background:rgba(255,255,255,.14);border:2px dashed rgba(255,255,255,.65);border-radius:10px;color:#fff;font-size:14px}
 #flagbtn.has{border:0;background:transparent}
 #flagbtn svg{width:100%;height:100%;display:block}
-.langs button svg{width:24px;height:16px;vertical-align:-3px;margin-right:6px}
 
-nav{display:flex;gap:6px;margin-top:18px}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto;scrollbar-width:none}
 nav button{background:transparent;border:0;border-radius:14px 14px 0 0;color:#fff;padding:0 22px;min-height:48px;font-size:17px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav button{flex:none}
+@media(max-width:600px){nav button{padding:0 11px;font-size:15px}}
 </style>
 <header>
  <div class="wrap">
-  <div class="langs" id="langs" role="tablist" aria-label="Languages"></div>
+  <div class="hometop"><h1>Alphabet maker</h1><p>Invent letters, words and secret messages.</p></div>
+  <button id="homebtn">‹ All languages</button>
   <div class="top">
    <div class="ttl"><button id="flagbtn" aria-label="Design this language's flag">+ Flag</button><input id="name" value="My alphabet" maxlength="40" aria-label="Name of your language"></div>
    <div class="meta"><span id="prog">0 of 65 drawn</span><span id="status">Saved on this device</span></div>
@@ -57,14 +60,16 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
   <nav role="tablist">
    <button role="tab" data-v="draw" aria-selected="true">Draw</button>
    <button role="tab" data-v="write" aria-selected="false">Write</button>
+   <button role="tab" data-v="words" aria-selected="false">Words</button>
+   <button role="tab" data-v="play" aria-selected="false">Play</button>
    <button role="tab" data-v="flag" aria-selected="false">Flag</button>
-   <button role="tab" data-v="save" aria-selected="false">Save</button>
+   <button role="tab" data-v="save" aria-selected="false">Share</button>
   </nav>
  </div>
 </header>
 
 <style>
-main{padding:22px 0 60px}
+main.wrap{padding:22px 18px 60px}
 .view[hidden]{display:none}
 .draw{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);align-items:start}
 @media(min-width:860px){.draw{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
@@ -80,7 +85,7 @@ main{padding:22px 0 60px}
 .slot{padding:4px;aspect-ratio:1;display:grid;place-items:center;position:relative;background:var(--paper);border-radius:14px}
 .slot svg{width:100%;height:100%}
 .slot b{position:absolute;top:3px;left:7px;font-size:11px;color:var(--soft)}
-.slot i,#kb i{font-style:normal;font-size:11px;line-height:1.2;font-weight:700;color:var(--coral);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.slot i,.kb i{font-style:normal;font-size:11px;line-height:1.2;font-weight:700;color:var(--coral);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .slot i{position:absolute;bottom:3px;left:4px;right:4px;text-align:center}
 .slot.say svg{height:82%;margin-bottom:14%}
 .sayrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:14px;color:var(--soft)}
@@ -99,7 +104,39 @@ svg.g path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:ro
 #guide[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 </style>
 <main class="wrap">
-<section class="view" id="v-draw">
+<style>
+#cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.lang{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px;border-radius:22px;text-align:start;font-weight:600}
+.lang .art{height:120px;border-radius:14px;background:var(--paper);display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;overflow:hidden}
+.lang .art>svg{height:100%;max-width:100%}
+.lang .art .g{height:62%;flex:0 1 auto}
+.lang h2{font-size:23px;overflow-wrap:anywhere}
+.lang .mini{height:32px;display:flex;gap:4px}
+.lang .mini svg{height:100%;flex:0 1 auto}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--coral)}
+.lang small{color:var(--soft);font-size:14px;margin-top:auto}
+.lang.new{align-items:center;justify-content:center;min-height:190px;border-style:dashed;background:transparent;font-size:19px;color:var(--soft)}
+#remind{background:var(--coral);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:18px;font-weight:700;justify-content:space-between}
+#remind button{background:#fff;border-color:#fff;color:#141833}
+.two{display:grid;gap:16px;margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.two h3{font-size:21px;margin-bottom:8px}.two p{margin:0 0 12px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+</style>
+<section class="view" id="v-home">
+ <div class="row" id="remind" hidden><span id="remt"></span><button id="rembtn">Back up everything</button></div>
+ <div class="row"><p class="msg" id="homemsg" role="status"></p><button id="undel" hidden>Undo delete</button></div>
+ <div id="cards"></div>
+ <div class="two">
+  <div class="pad"><h3>Open a friend's language</h3><p>Choose the file your friend sent you. It's added next to your own languages and never replaces them. Backup files open here too.</p>
+   <button id="pick" class="go">Choose file</button><input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+   <details><summary>Paste it as text instead</summary><textarea id="imp" placeholder="Paste here" aria-label="Paste a language or backup"></textarea><button id="load" style="margin-top:8px">Open pasted text</button></details></div>
+  <div class="pad"><h3>Keep everything safe</h3><p>One file with all your languages, words and flags. Keep it in Files or iCloud Drive.</p>
+   <button id="bkall">Back up everything</button><p class="hint" id="bkwhen"></p></div>
+ </div>
+</section>
+
+<section class="view" id="v-draw" hidden>
  <div class="draw">
   <div class="pad">
    <div class="row sp">
@@ -112,6 +149,11 @@ svg.g path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:ro
     <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear</button><button id="guide" aria-pressed="true" hidden>Guide</button></div>
     <div class="row" id="pens"></div>
    </div>
+   <div class="row sp" style="margin-top:10px">
+    <div class="seg" id="tools" style="background:var(--paper)"><button data-t="pen" aria-selected="true">Pen</button><button data-t="erase" aria-selected="false">Eraser</button><button data-t="move" aria-selected="false">Move</button></div>
+    <button id="smooth" class="pen" aria-pressed="true">Smooth lines</button>
+   </div>
+   <div id="mvrow" hidden><label class="sl">Size <input type="range" id="scale" min="30" max="200" value="100"></label><div class="row sp"><p class="hint">Drag the letter to move it.</p><button id="center">Center</button></div></div>
   </div>
   <div>
    <div class="row sp"><div class="seg" id="seg" role="tablist"><button data-g="L">Letters<span></span></button><button data-g="N">Numbers<span></span></button><button data-g="P">Symbols<span></span></button></div><div class="row" id="lrow"><button id="add">+ Add letter</button><button id="rem">Remove last</button></div></div>
@@ -123,15 +165,22 @@ svg.g path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:ro
 </section>
 
 <style>
-#out{background:var(--paper);border:2px solid var(--line);border-radius:18px;min-height:190px;padding:16px;display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-start;gap:6px 2px;font-size:58px}
-#out .ch svg{height:1em;width:auto;display:block}
-#out .sp{width:.4em;height:1em}
-#out .br{flex-basis:100%;height:0}
-#out .caret{width:3px;height:.9em;background:var(--coral);animation:blink 1s steps(1) infinite}
+#out,.ink{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 2px}
+.ink{font-size:40px}
+#out{background:var(--paper);border:2px solid var(--line);border-radius:18px;min-height:190px;padding:16px;align-content:flex-start;font-size:58px}
+:is(#out,.ink) .ch{display:grid;justify-items:center}
+:is(#out,.ink) .ch svg{height:1em;width:auto;display:block}
+.ch em{font:700 13px Nunito,sans-serif;color:var(--coral);padding:0 3px}
+:is(#out,.ink) .sp{width:.4em;height:1em}
+:is(#out,.ink) .br{flex-basis:100%;height:0}
+:is(#out,.ink) .caret{width:3px;height:.9em;background:var(--coral);animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-#kb{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin-top:14px}
-#kb button{height:66px;padding:6px 4px 4px;background:var(--paper);display:flex;flex-direction:column;align-items:center;gap:2px}
-#kb svg{flex:1;min-height:0;width:100%}
+.kb{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin-top:14px}
+.kb button{height:66px;padding:6px 4px 4px;background:var(--paper);display:flex;flex-direction:column;align-items:center;gap:2px}
+.kb svg{flex:1;min-height:0;width:100%}
+#wchips{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px}
+#wchips button{flex:none;display:grid;justify-items:center;padding:6px 12px;background:var(--paper);font-size:13px;color:var(--soft)}
+#wchips .ink{font-size:28px;flex-wrap:nowrap;color:var(--ink)}
 .kbsep{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--soft);margin-top:6px}
 .keys2{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;margin-top:6px}
 .keys2 button{height:56px}
@@ -139,9 +188,62 @@ svg.g path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:ro
 <section class="view" id="v-write" hidden>
  <div class="row sp" style="margin-bottom:12px"><h2>Write in your language</h2><button id="pic" class="go">Save as picture</button></div>
  <div id="out" aria-live="polite"></div>
- <div id="kb"></div>
+ <div id="wchips" hidden></div>
+ <div id="kb" class="kb"></div>
  <div class="keys2"><button id="space">space</button><button id="back">⌫ delete</button><button id="enter">new line</button><button id="wipe">clear all</button></div>
  <p class="hint" id="kbhint"></p>
+</section>
+
+<style>
+.half{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:860px){.half{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.box{background:var(--paper);border:2px solid var(--line);border-radius:16px;min-height:78px;padding:12px;align-content:flex-start}
+.fld{width:100%;font:600 16px Nunito,sans-serif;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--paper);color:var(--ink)}
+#wlist{display:grid;gap:10px;margin-top:12px}
+.word{background:var(--card);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.word strong{font-size:19px;overflow-wrap:anywhere}.word span.snd{color:var(--coral);font-weight:700}
+.word button{background:var(--paper)}
+#qart{height:190px;background:var(--paper);border-radius:16px;display:grid;place-items:center;margin:12px 0}
+#qart svg{height:160px}
+#qopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#qopts button{min-height:60px;font-size:20px;background:var(--paper);overflow-wrap:anywhere}
+#qopts .yes{background:#1d7a3a;border-color:#1d7a3a;color:#fff;opacity:1}#qopts .no{background:var(--coral);border-color:var(--coral);color:#fff;opacity:1}
+#dimg{width:100%;max-height:320px;object-fit:contain;border-radius:14px;margin-bottom:10px;background:#fff}
+</style>
+<section class="view" id="v-words" hidden>
+ <div class="half">
+  <div class="pad"><h2 id="wtitle">Add a word</h2>
+   <p class="hint" style="margin-bottom:10px">Tap your letters, then write what the word means.</p>
+   <div class="ink box" id="wout"></div>
+   <div class="row" style="margin:10px 0"><button id="wback">⌫ delete</button><button id="wclear">Clear</button></div>
+   <label for="wmean" style="font-weight:700">What it means</label>
+   <input class="fld" id="wmean" maxlength="60" placeholder="for example: water" autocomplete="off">
+   <div class="row" style="margin-top:12px"><button id="wsave" class="go">Add word</button><button id="wcancel" hidden>Cancel</button></div>
+   <p class="msg" id="wmsg" role="status"></p>
+   <div id="wkb" class="kb"></div>
+  </div>
+  <div><div class="row sp"><h2>Dictionary</h2><span id="wcount" class="hint"></span></div>
+   <input class="fld" id="wfind" type="search" placeholder="Search by meaning or sound" aria-label="Search words" style="margin-top:12px">
+   <div id="wlist"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-play" hidden>
+ <div class="half">
+  <div class="pad"><h2>Decode a message</h2>
+   <p class="hint" style="margin-bottom:10px">Got a message in this language? Tap the letters that match, and see how it sounds.</p>
+   <img id="dimg" alt="The message to decode" hidden>
+   <div class="ink box" id="dout"></div>
+   <p id="dmean" class="msg"></p>
+   <div class="row"><button id="dpick">Show the picture here</button><input type="file" id="dfile" accept="image/*" hidden><button id="dspace">space</button><button id="dback">⌫ delete</button><button id="dclear">Clear</button></div>
+   <div id="dkb" class="kb"></div>
+  </div>
+  <div class="pad"><div class="row sp"><h2>Letter quiz</h2><strong id="qscore"></strong></div>
+   <div id="qbox"><div id="qart"></div><p style="font-weight:700;margin:0 0 10px">How do you say it?</p><div id="qopts"></div>
+   <div class="row sp" style="margin-top:12px"><strong id="qres" role="status"></strong><button id="qnext" class="go">Next ›</button></div></div>
+   <p class="hint" id="qhint"></p>
+  </div>
+ </div>
 </section>
 
 <style>
@@ -194,6 +296,13 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
 <section class="view" id="v-save" hidden>
  <div class="cards">
   <div class="pad">
+   <h3>Share with a friend</h3>
+   <p>Sends this language as a file: its letters, sounds, words and flag. Your friend opens it on the first page of Alphabet maker.</p>
+   <button id="share" class="go">Share language</button>
+   <p class="msg" id="sharemsg"></p>
+   <div id="sitebox" hidden><p class="hint">Your friend needs this link too:</p><div class="row"><code id="site"></code><button id="sitecopy">Copy link</button></div></div>
+  </div>
+  <div class="pad">
    <h3>Font file</h3>
    <p>Turns every letter you drew into a real font (.otf) for iPads, Macs and Windows.</p>
    <div class="row"><button id="font" class="go">Save font</button><button id="inst" hidden>Install on this iPad</button></div>
@@ -201,18 +310,16 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
    <p class="hint" id="insthint" hidden>Install on this iPad downloads a small installer. Allow it, then open Settings, tap Profile Downloaded and install it. Your letters then appear in the font list in Pages and Keynote.</p>
   </div>
   <div class="pad">
-   <h3>Backup</h3>
-   <p>All your drawings as text. Keep a copy so nothing gets lost.</p>
+   <h3>Back up this language</h3>
+   <p>To back up all your languages at once, use the first page.</p>
    <div class="row"><button id="copy" class="go">Copy backup</button><button id="json">Save backup file</button></div>
    <p class="msg" id="bkmsg"></p>
    <textarea id="bk" readonly aria-label="Backup text"></textarea>
   </div>
   <div class="pad">
-   <h3>Load a backup</h3>
-   <p>Paste a backup here, or pick a backup file. It replaces what's drawn now.</p>
-   <textarea id="imp" placeholder="Paste backup here" aria-label="Paste backup"></textarea>
-   <div class="row" style="margin-top:8px"><button id="load">Load pasted backup</button><button id="pick" type="button">Pick file</button><input type="file" id="file" accept=".json,.txt,application/json" hidden></div>
-   <p class="msg" id="impmsg"></p>
+   <h3>Delete this language</h3>
+   <p>Removes it from this device. Your other languages stay.</p>
+   <button id="dellang">Delete language</button>
   </div>
  </div>
  <div class="how">
@@ -245,10 +352,10 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
 const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿ";
 const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
-const MAX=LET.length,PENS=[28,48,72],NL=6,LK="alpha-maker-langs";
+const PENS=[28,48,72],LK="alpha-maker-langs",LIST="alpha-maker-list",MAXLANG=40;
 const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
-const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},say:{},flag:null,script:null,text:[],mt:0});
-let L=0,names=[],flags=[];
+const blank=l=>({name:l>=100?"New language":l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,smooth:true,g:{},say:{},words:[],flag:null,script:null,friend:false,text:[],mt:0});
+let L=0,list=[0],bt=0,view="home";
 const $=id=>document.getElementById(id);
 const S=blank(0);
 function reset(l){for(const k in S)delete S[k];Object.assign(S,blank(l))}
@@ -289,32 +396,42 @@ function flagInner(f,sel){const id="fc"+(fid++),o=FSH[f.shape],it=f.items[sel];
 const flagSVG=(f,attrs)=>'<svg viewBox="0 0 300 200" '+attrs+'>'+flagInner(f,-1)+"</svg>";
 function cleanFlag(f){if(!f||typeof f!=="object"||!FSH[f.shape])return null;const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#ffffff";return{shape:f.shape,bg:hex(f.bg),items:(Array.isArray(f.items)?f.items:[]).filter(it=>it&&SHP[it.t]).slice(0,60).map(it=>({t:it.t,x:clamp(num(it.x,150),-200,500),y:clamp(num(it.y,100),-200,400),w:clamp(num(it.w,80),5,500),h:clamp(num(it.h,80),5,500),r:clamp(num(it.r,0),-180,180),c:hex(it.c)}))}}
 function cleanSay(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k,v=o[k];if(isId(i)&&typeof v==="string"&&v.trim())s[i]=v.slice(0,30)}return s}
+function cleanWords(a){return(Array.isArray(a)?a:[]).filter(x=>x&&Array.isArray(x.w)&&typeof x.m==="string"&&x.m.trim()).map(x=>({w:x.w.filter(t=>t===" "||isId(t)).slice(0,40),m:x.m.trim().slice(0,60)})).filter(x=>x.w.length).slice(0,1000)}
 function load(o){
  if(!o||typeof o!=="object")return false;
  S.name=String(o.name||blank(L).name).slice(0,40);
  S.script=SCRIPTS[o.script]?o.script:null;S.count=clamp(Math.round(num(o.count,65)),1,maxL());
  if(PENS.includes(o.pen))S.pen=o.pen;
  if(typeof o.guide==="boolean")S.guide=o.guide;
+ S.smooth=o.smooth!==false;S.friend=o.friend===true;S.words=cleanWords(o.words);
  S.g={};const g=o.g||o.glyphs||{};
  for(const k in g){const i=+k;if(isId(i)){const v=g[k];const s=clean(Array.isArray(v)?v:v&&v.s);if(s.length)S.g[i]={s,t:num(v.t,Date.now())}}}
  if(Array.isArray(o.text))S.text=o.text.filter(t=>t===" "||t==="\n"||isId(t)).slice(0,2000);
  S.say=cleanSay(o.say);S.flag=cleanFlag(o.flag);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
  return true;
 }
-try{const m=JSON.parse(localStorage.getItem(LK)||"null");if(m){L=clamp(Math.round(num(m.active,0)),0,NL-1);if(Array.isArray(m.names))names=m.names.map(String);if(Array.isArray(m.flags))flags=m.flags.map(cleanFlag)}}catch(e){}
-for(let l=0;l<NL;l++)if(flags[l]===undefined){flags[l]=null;try{const o=JSON.parse(localStorage.getItem(key(l))||"null");if(o)flags[l]=cleanFlag(o.flag)}catch(e){}}
-for(let l=0;l<NL;l++)if(typeof names[l]!=="string"||!names[l]){let n=blank(l).name;try{const o=JSON.parse(localStorage.getItem(key(l))||"null");if(o&&o.name)n=String(o.name).slice(0,40)}catch(e){}names[l]=n}
+const readRaw=l=>{try{return JSON.parse(localStorage.getItem(key(l))||"null")}catch(e){return null}};
+try{const m=JSON.parse(localStorage.getItem(LIST)||"null");
+ if(m&&Array.isArray(m.ids)&&m.ids.length){list=[...new Set(m.ids.filter(i=>Number.isInteger(i)&&i>=0))];L=m.active;bt=num(m.bt,0)}
+ else{const o=JSON.parse(localStorage.getItem(LK)||"null");if(o||localStorage.getItem(key(0)))list=[0,1,2,3,4,5];if(o)L=o.active}
+}catch(e){}
+if(!list.length)list=[0];if(!list.includes(L))L=list[0];
 reset(L);try{load(JSON.parse(localStorage.getItem(key(L))||"null"))}catch(e){lsOK=false}
-function saveMeta(){names[L]=S.name;flags[L]=S.flag;try{localStorage.setItem(LK,JSON.stringify({active:L,names,flags}))}catch(e){}}
+function saveMeta(){try{localStorage.setItem(LIST,JSON.stringify({ids:list,active:L,bt}))}catch(e){lsOK=false}}
 function saveLocal(){try{localStorage.setItem(key(L),JSON.stringify(S));lsOK=true}catch(e){lsOK=false}saveMeta();setStatus()}
 let mode="local";
-function setStatus(m){if(m)mode=m;$("status").textContent=mode==="cloud"?"Saved to your Claude account":lsOK?"Saved on this device":"Not saved here: copy a backup"}
+function setStatus(m){if(m)mode=m;$("status").textContent=mode==="cloud"?"Saved to your Claude account":lsOK?"Saved on this device":"Not saving! Back up now"}
 
 const strokes=i=>(S.g[i]&&S.g[i].s)||[];
 const drawn=i=>strokes(i).length>0;
 function bbox(s){let a=1e9,b=-1e9;for(const k of s)for(let j=0;j<k.p.length;j+=2){a=Math.min(a,k.p[j]-k.w/2);b=Math.max(b,k.p[j]+k.w/2)}return a>b?null:[a,b]}
 function pathD(k){const p=k.p;let d="M"+p[0]+" "+p[1];if(p.length===2)return d+"l0.1 0";for(let j=2;j<p.length;j+=2)d+="L"+p[j]+" "+p[j+1];return d}
-function svg(i,trim){const s=strokes(i);let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg class="g" viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
+function svgS(s,trim){let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg class="g" viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
+const svg=(i,trim)=>svgS(strokes(i),trim);
+const sayOf=i=>S.say[i]||(i<100?(real(i)?lch(i):""):free(i)?"":ch(i));
+const wordSay=w=>w.map(t=>t===" "?" ":sayOf(t)).join("").trim();
+const inkHTML=(a,snd)=>a.map(t=>t===" "?'<span class="sp"></span>':t==="\n"?'<span class="br"></span>':live(t)&&drawn(t)?'<span class="ch">'+svg(t,true)+(snd?"<em>"+(esc(sayOf(t))||"?")+"</em>":"")+"</span>":"").join("");
+const dirOf=()=>SC()&&SC().rtl?"rtl":"ltr";
 
 /* ---------- drawing ---------- */
 const cv=$("cv"),H={};
@@ -332,18 +449,46 @@ function draw(){
  x.setLineDash([]);
  x.strokeStyle=ink;x.lineCap="round";x.lineJoin="round";
  for(const s of strokes(S.cur)){x.lineWidth=s.w*k;x.beginPath();x.moveTo(s.p[0]*k,s.p[1]*k);if(s.p.length===2)x.lineTo(s.p[0]*k+0.1,s.p[1]*k);for(let j=2;j<s.p.length;j+=2)x.lineTo(s.p[j]*k,s.p[j+1]*k);x.stroke()}
+ if(epos){x.strokeStyle="#ff5a3c";x.lineWidth=3*k;x.beginPath();x.arc(epos[0]*k,epos[1]*k,eraR()*k,0,7);x.stroke()}
 }
-let act=null,pid=null,penSeen=false;
+let act=null,pid=null,penSeen=false,tool="pen",base=null,epos=null;
+const cvPt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*1000]};
+function resample(p,d){const o=[[p[0],p[1]]];for(let j=2;j<p.length;j+=2){const a=p[j-2],b=p[j-1],n=Math.max(1,Math.ceil(Math.hypot(p[j]-a,p[j+1]-b)/d));for(let k=1;k<=n;k++)o.push([a+(p[j]-a)*k/n,b+(p[j+1]-b)*k/n])}return o}
+function thin(q,eps){if(q.length<3)return q;const keep=new Uint8Array(q.length),st=[[0,q.length-1]];keep[0]=keep[q.length-1]=1;while(st.length){const [a,b]=st.pop(),A=q[a],B=q[b],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy);let m=eps,mi=-1;for(let i=a+1;i<b;i++){const d=l<1?Math.hypot(q[i][0]-A[0],q[i][1]-A[1]):Math.abs(dy*(q[i][0]-A[0])-dx*(q[i][1]-A[1]))/l;if(d>m){m=d;mi=i}}if(mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}return q.filter((_,i)=>keep[i])}
+const flat=q=>q.flatMap(v=>[Math.round(v[0]),Math.round(v[1])]);
+function smoothP(p){if(p.length<8)return p;let q=resample(p,10);const n=q.length;if(n<6)return p;
+ const pin=q.map((c,i)=>{if(i===0||i===n-1)return true;const a=q[Math.max(0,i-4)],b=q[Math.min(n-1,i+4)],ux=c[0]-a[0],uy=c[1]-a[1],vx=b[0]-c[0],vy=b[1]-c[1],m=Math.hypot(ux,uy)*Math.hypot(vx,vy);return !m||(ux*vx+uy*vy)/m<.5});
+ for(let k=0;k<8;k++)q=q.map((c,i)=>pin[i]?c:[(q[i-1][0]+2*c[0]+q[i+1][0])/4,(q[i-1][1]+2*c[1]+q[i+1][1])/4]);
+ return flat(thin(q,1.5))}
+const eraR=()=>S.pen*.6+12;
+function erase([x,y]){const o=S.g[S.cur];if(!o)return;const out=[];for(const k of o.s){const R=eraR()+k.w/2;const q=resample(k.p,8);if(!q.some(v=>Math.hypot(v[0]-x,v[1]-y)<R)){out.push(k);continue}let run=[];const done=()=>{if(run.length>1||(run.length&&q.length===1))out.push({w:k.w,p:flat(thin(run,1))});run=[]};for(const v of q)if(Math.hypot(v[0]-x,v[1]-y)<R)done();else run.push(v);done()}o.s=out}
+function box2(s){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const k of s)for(let j=0;j<k.p.length;j+=2){a=Math.min(a,k.p[j]);c=Math.max(c,k.p[j]);b=Math.min(b,k.p[j+1]);d=Math.max(d,k.p[j+1])}return[a,b,c,d]}
+const mapS=(s,f)=>s.map(k=>({w:k.w,p:k.p.map((v,j)=>Math.round(f(v,j%2)))}));
+const fit=(v,lo,hi)=>lo>hi?(lo+hi)/2:clamp(v,lo,hi);
+function shift(s,dx,dy){const [a,b,c,d]=box2(s);dx=fit(dx,20-a,980-c);dy=fit(dy,20-b,980-d);return mapS(s,(v,y)=>v+(y?dy:dx))}
+function setTool(t){tool=t;for(const b of document.querySelectorAll("#tools button"))b.setAttribute("aria-selected",b.dataset.t===t);$("mvrow").hidden=t!=="move";cv.style.cursor=t==="move"?"grab":"crosshair";epos=null;draw()}
+$("tools").onclick=e=>{const b=e.target.closest("button");if(b)setTool(b.dataset.t)};
+$("smooth").onclick=()=>{S.smooth=!S.smooth;pens();saveLocal()};
+$("scale").oninput=()=>{if(!drawn(S.cur)){$("scale").value=100;return}if(!base){snap();base=strokes(S.cur)}const [a,b,c,d]=box2(base),f=Math.min($("scale").value/100,940/Math.max(1,c-a),940/Math.max(1,d-b)),cx=(a+c)/2,cy=(b+d)/2;S.g[S.cur].s=shift(mapS(base,(v,y)=>y?cy+(v-cy)*f:cx+(v-cx)*f),0,0);draw()};
+$("scale").onchange=()=>{if(base){base=null;commit(S.cur)}$("scale").value=100};
+$("center").onclick=()=>{if(!drawn(S.cur))return;snap();const s=strokes(S.cur),[a,,c]=box2(s);S.g[S.cur].s=shift(s,500-(a+c)/2,0);commit(S.cur)};
 function g(){return S.g[S.cur]||(S.g[S.cur]={s:[],t:0})}
 function snap(){const h=hist(S.cur);h.u.push(JSON.stringify(strokes(S.cur)));if(h.u.length>60)h.u.shift();h.r=[]}
 function addPt(e){const r=cv.getBoundingClientRect(),X=Math.round((e.clientX-r.left)/r.width*1000),Y=Math.round((e.clientY-r.top)/r.height*1000),p=act.p;if(p.length){const dx=X-p[p.length-2],dy=Y-p[p.length-1];if(dx*dx+dy*dy<20)return}p.push(X,Y)}
 cv.addEventListener("pointerdown",e=>{
  if(pid!==null)return;if(e.pointerType==="pen")penSeen=true;else if(e.pointerType==="touch"&&penSeen)return;
  e.preventDefault();pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}
+ if(tool==="move"){if(!drawn(S.cur)){pid=null;return}snap();base=strokes(S.cur);act={at:cvPt(e)};return}
+ if(tool==="erase"){snap();act={era:1};epos=cvPt(e);erase(epos);draw();return}
  snap();act={w:S.pen,p:[]};addPt(e);g().s.push(act);draw();
 });
-cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid||!act)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const v of (evs.length?evs:[e]))addPt(v);draw()});
-function end(e){if(e.pointerId!==pid)return;pid=null;act=null;commit(S.cur)}
+cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid||!act)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];const vs=evs.length?evs:[e];
+ if(act.at){const p=cvPt(e);S.g[S.cur].s=shift(base,p[0]-act.at[0],p[1]-act.at[1])}
+ else if(act.era){for(const v of vs){const p=cvPt(v),n=Math.ceil(Math.hypot(p[0]-epos[0],p[1]-epos[1])/20)||1,q=epos;for(let k=1;k<=n;k++)erase([q[0]+(p[0]-q[0])*k/n,q[1]+(p[1]-q[1])*k/n]);epos=p}}
+ else for(const v of vs)addPt(v);
+ draw()});
+function end(e){if(e.pointerId!==pid)return;pid=null;const a=act;act=null;base=null;epos=null;if(a&&a.p&&S.smooth)a.p=smoothP(a.p);
+ const h=hist(S.cur);if(a&&!a.p&&h.u[h.u.length-1]===JSON.stringify(strokes(S.cur))){h.u.pop();draw();return}commit(S.cur)}
 cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
 function setStrokes(i,s){S.g[i]={s,t:Date.now()};commit(i,true)}
 function commit(i,keepT){const o=S.g[i];if(o&&!keepT)o.t=Date.now();if(o&&!o.s.length)delete S.g[i];saveLocal();queue(String(i));slot(i);prog();draw();btns()}
@@ -353,7 +498,7 @@ $("clear").onclick=()=>{if(!drawn(S.cur))return;snap();setStrokes(S.cur,[])};
 $("guide").onclick=()=>{S.guide=!S.guide;$("guide").setAttribute("aria-pressed",S.guide);draw();saveLocal()};
 function btns(){const h=hist(S.cur),o=order(),n=o.indexOf(S.cur);$("undo").disabled=!h.u.length;$("redo").disabled=!h.r.length;$("clear").disabled=!drawn(S.cur);$("prev").disabled=n<=0;$("next").textContent=n<o.length-1?"Next ›":"Done"}
 $("pens").innerHTML=PENS.map((w,n)=>'<button class="pen" data-w="'+w+'" aria-label="'+["Thin","Medium","Thick"][n]+' pen"><i style="width:'+(6+n*5)+'px;height:'+(6+n*5)+'px"></i></button>').join("");
-function pens(){for(const b of document.querySelectorAll(".pen"))b.setAttribute("aria-pressed",+b.dataset.w===S.pen)}
+function pens(){for(const b of document.querySelectorAll("#pens .pen"))b.setAttribute("aria-pressed",+b.dataset.w===S.pen);$("smooth").setAttribute("aria-pressed",S.smooth)}
 $("pens").onclick=e=>{const b=e.target.closest(".pen");if(!b)return;S.pen=+b.dataset.w;pens();saveLocal()};
 const hasGuide=i=>i<100?real(i):!free(i);
 function keyName(i){const c=ch(i);if(i>=100||real(i))return "types as "+c;if(/[a-z]/.test(c))return "types as the "+c+" key";if(/[A-Z]/.test(c))return "types as shift + "+c.toLowerCase();const base={"æ":"a","ø":"o"}[c]||c.normalize("NFD")[0];if(base!==c)return "types as "+c+": press and hold "+base;return "types as the "+c+" key"}
@@ -375,7 +520,7 @@ $("scr").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.d
  const hasArt=ids("L").some(drawn);if(hasArt&&scrArm!==b.dataset.k){scrArm=b.dataset.k;clearTimeout(scrT);scrT=setTimeout(()=>{scrArm="";scr()},4000);scr();return}
  scrArm="";const old=SC();S.script=k;const s=SC();
  for(let i=0;i<99;i++){const was=old&&old.s[i];if(S.say[i]&&S.say[i]!==was)continue;if(s&&s.s[i])S.say[i]=s.s[i];else delete S.say[i]}
- if(s){S.count=s.c.length;if(/^(Language \d|My alphabet$)/.test(S.name)||Object.values(SCRIPTS).some(x=>x.n===S.name))S.name=s.n}else S.count=Math.min(S.count,maxL());
+ if(s){S.count=s.c.length;if(/^(Language \d+|My alphabet|New language)$/.test(S.name)||Object.values(SCRIPTS).some(x=>x.n===S.name))S.name=s.n}else S.count=Math.min(S.count,maxL());
  S.text=S.text.filter(t=>!Number.isInteger(t)||live(t));
  S.mt=Date.now();saveLocal();queue("meta");all()};
 const HINT={L:"Tap a box to draw that letter. Draw anything you like: there are no rules.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
@@ -400,20 +545,23 @@ $("rem").onclick=()=>{
  if(S.count<=1)return;const last=S.count-1;
  if(drawn(last)&&Date.now()-remArm>4000){remArm=Date.now();$("rem").textContent="Tap again to remove";setTimeout(()=>{$("rem").textContent="Remove last"},4000);return}
  remArm=0;$("rem").textContent="Remove last";
- if(S.g[last]){delete S.g[last];queue(String(last))}delete S.say[last];
+ if(S.g[last]){delete S.g[last];queue(String(last))}delete S.say[last];S.words=S.words.filter(x=>!x.w.includes(last));
  S.count--;S.mt=Date.now();S.text=S.text.filter(t=>!(Number.isInteger(t)&&t<100&&t>=S.count));
  queue("meta");grid();prog();go(Math.min(S.cur,S.count-1));
 };
-$("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta");names[L]=S.name;langs();$("fname").textContent=S.name};
+$("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta");$("fname").textContent=S.name};
 
 /* ---------- tabs ---------- */
-function tab(v){for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-selected",b.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;if(v==="write"){kb();out()}if(v==="save")$("bk").value=backup();if(v==="draw")size();if(v==="flag")renderFlag()}
+function tab(v){if(v!==view)window.scrollTo(0,0);view=v;document.body.dataset.v=v;for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-selected",b.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;if(v==="write"){kb();out()}if(v==="save")$("bk").value=backup();if(v==="draw")size();if(v==="flag")renderFlag();if(v==="words")words();if(v==="play")play();if(v==="home")home()}
 document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)tab(b.dataset.v)};
 
 /* ---------- write ---------- */
-function kb(){const parts=[];let any=false;for(const [G,name] of [["L","Letters"],["N","Numbers"],["P","Symbols"]]){const ks=ids(G).filter(drawn).map(i=>{const w=S.say[i];return '<button data-i="'+i+'" aria-label="'+esc(label(i)+(w?", said "+w:""))+'">'+svg(i,true)+(w?"<i>"+esc(w)+"</i>":"")+"</button>"});if(ks.length){any=true;parts.push('<div class="kbsep">'+name+"</div>",...ks)}}
- $("kb").innerHTML=parts.join("");$("kbhint").textContent=any?"":"Draw some letters first, and they show up here as keys."}
-function out(){$("out").dir=SC()&&SC().rtl?"rtl":"ltr";$("out").innerHTML=S.text.map(t=>t===" "?'<span class="sp"></span>':t==="\n"?'<span class="br"></span>':live(t)&&drawn(t)?'<span class="ch">'+svg(t,true)+"</span>":"").join("")+'<span class="caret"></span>'}
+function keys(el,quiet){const parts=[];for(const [G,name] of [["L","Letters"],["N","Numbers"],["P","Symbols"]]){const ks=ids(G).filter(drawn).map(i=>{const w=quiet?"":S.say[i];return '<button data-i="'+i+'" aria-label="'+esc(label(i)+(w?", said "+w:""))+'">'+svg(i,true)+(w?"<i>"+esc(w)+"</i>":"")+"</button>"});if(ks.length)parts.push('<div class="kbsep">'+name+"</div>",...ks)}
+ $(el).innerHTML=parts.join("")||'<p class="hint" style="grid-column:1/-1">Draw some letters first, and they show up here as keys.</p>'}
+function kb(){keys("kb");$("kbhint").textContent="";$("wchips").hidden=!S.words.length;$("wchips").dir=dirOf();$("wchips").innerHTML=S.words.map((x,n)=>'<button data-n="'+n+'"><span class="ink">'+inkHTML(x.w)+"</span>"+esc(x.m)+"</button>").join("")}
+function useWord(x){if(S.text.length+x.w.length+2>2000)return;const l=S.text[S.text.length-1];if(l!==undefined&&l!==" "&&l!=="\n")S.text.push(" ");S.text.push(...x.w," ");saveLocal();out()}
+$("wchips").onclick=e=>{const b=e.target.closest("button");if(b)useWord(S.words[+b.dataset.n])};
+function out(){$("out").dir=dirOf();$("out").innerHTML=inkHTML(S.text)+'<span class="caret"></span>'}
 function type(t){if(S.text.length>=2000)return;S.text.push(t);saveLocal();out()}
 $("kb").onclick=e=>{const b=e.target.closest("button");if(b)type(+b.dataset.i)};
 $("space").onclick=()=>type(" ");$("enter").onclick=()=>type("\n");
@@ -421,13 +569,54 @@ $("back").onclick=()=>{S.text.pop();saveLocal();out()};
 let wipeArm=0;
 $("wipe").onclick=()=>{if(!S.text.length)return;if(Date.now()-wipeArm>3000){wipeArm=Date.now();$("wipe").textContent="tap again";setTimeout(()=>{$("wipe").textContent="clear all"},3000);return}wipeArm=0;$("wipe").textContent="clear all";S.text=[];saveLocal();out()};
 
+/* ---------- words ---------- */
+let wd=[],wi=-1,wArm=-1;
+function wdraw(){$("wout").dir=dirOf();$("wout").innerHTML=inkHTML(wd,true)+'<span class="caret"></span>';$("wtitle").textContent=wi<0?"Add a word":"Change a word";$("wsave").textContent=wi<0?"Add word":"Save word";$("wcancel").hidden=wi<0}
+function wlist(){const f=$("wfind").value.trim().toLowerCase(),a=S.words.map((x,n)=>({...x,n,s:wordSay(x.w)})).filter(x=>!f||x.m.toLowerCase().includes(f)||x.s.toLowerCase().includes(f)).sort((a,b)=>a.m.localeCompare(b.m));
+ $("wcount").textContent=S.words.length+(S.words.length===1?" word":" words");
+ $("wlist").innerHTML=a.map(x=>'<div class="word" data-n="'+x.n+'"><div class="ink" dir="'+dirOf()+'">'+inkHTML(x.w)+"</div><div><strong>"+esc(x.m)+"</strong> "+(x.s?'<span class="snd">'+esc(x.s)+"</span>":"")+'</div><div class="row"><button data-a="use">Use in a message</button><button data-a="edit">Change</button><button data-a="del">'+(wArm===x.n?"Tap again":"Delete")+"</button></div></div>").join("")||'<p class="hint">'+(S.words.length?"No word matches that.":"No words yet. Your first one could be hello.")+"</p>"}
+function words(){keys("wkb");wdraw();wlist()}
+const wsaveAll=()=>{S.mt=Date.now();saveLocal();queue("meta");wlist()};
+$("wkb").onclick=e=>{const b=e.target.closest("button");if(b&&wd.length<40){wd.push(+b.dataset.i);wdraw()}};
+$("wback").onclick=()=>{wd.pop();wdraw()};$("wclear").onclick=()=>{wd=[];wdraw()};
+$("wcancel").onclick=()=>{wd=[];wi=-1;$("wmean").value="";$("wmsg").textContent="";wdraw()};
+$("wsave").onclick=()=>{const m=$("wmean").value.trim();if(!wd.length||!m){$("wmsg").textContent=wd.length?"Write what it means first.":"Tap some letters first.";return}if(wi<0&&S.words.length>=1000){$("wmsg").textContent="The dictionary is full.";return}
+ const x={w:wd,m};if(wi<0)S.words.push(x);else S.words[wi]=x;$("wmsg").textContent="Saved: "+m;wd=[];wi=-1;$("wmean").value="";wdraw();wsaveAll()};
+$("wmean").onkeydown=e=>{if(e.key==="Enter")$("wsave").click()};
+$("wfind").oninput=wlist;
+$("wlist").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=+b.closest(".word").dataset.n,x=S.words[n];
+ if(b.dataset.a==="use"){useWord(x);tab("write")}
+ else if(b.dataset.a==="edit"){wi=n;wd=x.w.slice();$("wmean").value=x.m;$("wmsg").textContent="";wdraw();$("wtitle").scrollIntoView({block:"center"})}
+ else if(wArm!==n){wArm=n;wlist();setTimeout(()=>{if(wArm===n){wArm=-1;wlist()}},4000)}
+ else{wArm=-1;S.words.splice(n,1);wd=[];wi=-1;$("wmean").value="";wdraw();wsaveAll()}};
+
+/* ---------- play ---------- */
+let dec=[],qa=-1,qr=0,qn=0,qdone=false,durl="";
+function ddraw(){$("dout").dir=dirOf();$("dout").innerHTML=inkHTML(dec,true)+'<span class="caret"></span>';
+ const m=[];let cur=[];for(const t of [...dec," "])if(t===" "){if(cur.length){const x=S.words.find(x=>x.w.filter(t=>t!==" ").join()===cur.join());if(x)m.push(x.m)}cur=[]}else cur.push(t);
+ $("dmean").textContent=m.length?"It says: "+m.join(", "):""}
+$("dkb").onclick=e=>{const b=e.target.closest("button");if(b&&dec.length<500){dec.push(+b.dataset.i);ddraw()}};
+$("dspace").onclick=()=>{dec.push(" ");ddraw()};$("dback").onclick=()=>{dec.pop();ddraw()};$("dclear").onclick=()=>{dec=[];ddraw()};
+$("dpick").onclick=()=>$("dfile").click();
+$("dfile").onchange=()=>{const f=$("dfile").files[0];if(!f)return;if(durl)URL.revokeObjectURL(durl);durl=URL.createObjectURL(f);$("dimg").src=durl;$("dimg").hidden=false;$("dfile").value=""};
+const pool=()=>[...ids("L"),...ids("N")].filter(i=>drawn(i)&&sayOf(i));
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function ask(){const p=pool(),lo=i=>sayOf(i).toLowerCase(),uniq=new Map(p.map(i=>[lo(i),i])),ok=uniq.size>=4;
+ $("qbox").hidden=!ok;$("qhint").textContent=ok?"":"The quiz needs 4 letters with different sounds. On the Draw page, fill in How to say it under your letters.";$("qscore").textContent=qn?qr+" of "+qn+" right":"";if(!ok)return;
+ const c=p.filter(i=>i!==qa);qa=c[Math.floor(Math.random()*c.length)];qdone=false;$("qart").innerHTML=svg(qa,true);$("qres").textContent="";$("qnext").disabled=true;
+ const o=mix([qa,...mix([...uniq.values()].filter(i=>lo(i)!==lo(qa))).slice(0,3)]);
+ $("qopts").innerHTML=o.map(i=>'<button data-i="'+i+'">'+esc(sayOf(i))+"</button>").join("")}
+$("qopts").onclick=e=>{const b=e.target.closest("button");if(!b||qdone)return;qdone=true;qn++;const ok=+b.dataset.i===qa;if(ok)qr++;for(const x of $("qopts").children){x.disabled=true;if(+x.dataset.i===qa)x.className="yes"}if(!ok)b.className="no";
+ $("qres").textContent=ok?"Right!":"It's "+sayOf(qa);$("qscore").textContent=qr+" of "+qn+" right";$("qnext").disabled=false};
+$("qnext").onclick=ask;
+function play(){keys("dkb",true);ddraw();ask()}
+
 /* ---------- capabilities ---------- */
 let dl=null,db=null,ready=false;
 const hasC=typeof claude!=="undefined"&&claude&&claude.use;
 const Q=new Set();let busy=false;
 if(hasC){
  claude.use("downloads").then(d=>{dl=d}).catch(()=>{});
- syncDb();
 }
 const col=()=>L?"glyphs"+(L+1):"glyphs",metaP=()=>L?"meta/main"+(L+1):"meta/main";
 let gen=0;
@@ -440,34 +629,86 @@ function syncDb(){if(!hasC)return;const my=++gen;
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
-  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(num(m.count,S.count)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
-  ready=true;setStatus("cloud");saveLocal();all();flush();
+  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(num(m.count,S.count)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);if(m.words)S.words=cleanWords(m.words);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
+  ready=true;setStatus("cloud");saveLocal();all();if(view==="home")home();flush();
  }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
-async function flush(){if(!db||!ready||busy)return;busy=true;try{while(Q.size){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,script:S.script,t:S.mt||Date.now()});
+async function flush(){if(!db||!ready||busy)return;busy=true;const my=gen;try{while(Q.size&&my===gen){const k=Q.values().next().value;Q.delete(k);
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,script:S.script,words:S.words,t:S.mt||Date.now()});
  else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
- setStatus("cloud")}catch(e){setStatus("local")}busy=false}
+ if(my===gen)setStatus("cloud")}catch(e){if(my===gen)setStatus("local")}busy=false}
+async function cloudList(){try{const d=await claude.use("db");if(!d)return;const c=await d.collection("meta").get();let n=0;
+ for(const doc of c.docs){const k=/^main(\d*)$/.exec(doc.id||""),m=doc.data()||{};if(!k||m.del)continue;const id=k[1]?+k[1]-1:0;if(list.includes(id)||list.length>=MAXLANG)continue;
+  localStorage.setItem(key(id),JSON.stringify({name:m.name,count:m.count,say:m.say,flag:m.flag,script:m.script,words:m.words,mt:0,g:{}}));list.push(id);n++}
+ if(n){saveMeta();if(view==="home")home()}}catch(e){}}
 
 /* ---------- backup ---------- */
-function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:5,script:S.script,name:S.name,count:S.count,g,say,flag:S.flag})}
+function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:6,script:S.script,name:S.name,count:S.count,g,say,words:S.words,flag:S.flag})}
 const fname=ext=>(S.name.replace(/[^A-Za-z0-9 _-]/g,"").trim()||"My alphabet")+ext;
 const solo=!hasC;
 function plain(data,file){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 const canSave=()=>!!dl||solo;
 async function save(data,file,msg){
  if(!dl&&solo){try{plain(data,file);$(msg).textContent="Saved. Look in your Downloads.";return true}catch(e){$(msg).textContent="That didn't save. Try Copy backup instead.";return false}}
- if(!dl){$(msg).textContent="Files can't be saved from this view. Use Copy backup instead.";return false}
+ if(!dl){$(msg).textContent="Files can't be saved from this view. Use Copy backup on the Share page instead.";return false}
  try{await dl.save({filename:file,data});$(msg).textContent="Saved.";return true}
  catch(e){const c=e&&e.code;$(msg).textContent=c==="declined"?"Not saved.":c==="rate_limited"?"One moment, then try again.":c==="host_unavailable"?"This app can't save files. Open the page in a browser to save it.":"Files can't be saved from this view. Use Copy backup instead.";return false}
 }
 $("copy").onclick=async()=>{const t=backup();$("bk").value=t;try{await navigator.clipboard.writeText(t);$("bkmsg").textContent="Copied. Paste it somewhere safe, like Notes."}catch(e){$("bk").focus();$("bk").select();$("bkmsg").textContent="Press and hold in the box below, then Select All and Copy."}};
 $("json").onclick=()=>save(new Blob([backup()]),fname(" backup.json"),"bkmsg");
-function importText(t){let o;try{o=JSON.parse(t)}catch(e){return false}if(!o||!(o.g||o.glyphs))return false;const keep=S.text;if(!load(o))return false;S.text=keep.filter(x=>!Number.isInteger(x)||live(x));S.mt=Date.now();const now=Date.now();for(const k in S.g)S.g[k].t=now;for(let i=0;i<300;i++)if(isId(i))queue(String(i));queue("meta");saveLocal();all();return true}
-$("load").onclick=()=>{$("impmsg").textContent=importText($("imp").value.trim())?"Backup loaded.":"That doesn't look like a backup."};
+const drawnIn=o=>o&&o.g?Object.keys(o.g).filter(k=>isId(+k)&&o.g[k]&&Array.isArray(o.g[k].s)&&o.g[k].s.length):[];
+const hasWork=o=>!!o&&(drawnIn(o).length>0||(Array.isArray(o.words)&&o.words.length>0)||!!o.flag);
+const sig=o=>JSON.stringify([o.name,o.script||null,drawnIn(o).map(k=>[k,o.g[k].s]),o.say||{},o.words||[],o.flag||null]);
+const newId=()=>{let i;do i=1000+Math.floor(Math.random()*1e9);while(list.includes(i));return i};
+let switching=false,trash=null;
+async function leave(){clearTimeout(ft);for(let n=0;n<60&&db&&(busy||Q.size);n++){if(!busy)flush();await new Promise(r=>setTimeout(r,50))}saveLocal();Q.clear();gen++;ready=false;db=null;mode="local"}
+function enter(id){L=id;reset(id);load(readRaw(id));for(const k in H)delete H[k];act=null;pid=null;base=null;wd=[];wi=-1;wArm=-1;dec=[];qa=-1;qr=qn=0;$("wmean").value="";$("wfind").value="";$("wmsg").textContent="";$("sharemsg").textContent=$("bkmsg").textContent=$("fontmsg").textContent=$("fmsg").textContent="";$("dimg").hidden=true;setTool("pen")}
+async function openLang(id){if(switching)return;switching=true;try{if(id!==L){await leave();enter(id);saveMeta();setStatus("local");syncDb()}all();tab("draw")}finally{switching=false}}
+/* adds languages as new ones; never touches what is already here */
+async function addLangs(arr,friend){if(switching)return null;switching=true;const added=[],r={added,same:0,full:false};try{
+ await leave();const back=L,have=new Set(list.map(readRaw).filter(Boolean).map(sig));
+ for(const o of arr){if(list.length>=MAXLANG){r.full=true;break}const id=newId();enter(id);if(!load(o))continue;S.friend=friend||o.friend===true;S.mt=Date.now();
+  const raw=JSON.parse(JSON.stringify(S));if(have.has(sig(raw))){r.same++;continue}
+  try{localStorage.setItem(key(id),JSON.stringify(S))}catch(e){r.full=true;try{localStorage.removeItem(key(id))}catch(_){}break}
+  have.add(sig(raw));list.push(id);added.push(id)}
+ enter(back);saveMeta();setStatus();all();syncDb()}finally{switching=false}return r}
+async function importText(t){const m=$("homemsg");let o;try{o=JSON.parse(t)}catch(e){}
+ const many=o&&Array.isArray(o.all),arr=many?o.all.filter(hasWork):o&&(o.g||o.glyphs)?[o]:[];
+ if(!arr.length){m.textContent="That isn't an Alphabet maker file.";return}
+ const r=await addLangs(arr,!many);if(!r)return;home();const n=r.added.map(i=>(readRaw(i)||{}).name);
+ m.textContent=(n.length?"Added "+n.join(", ")+". ":"")+(r.same?(n.length?"The rest was":"You already have")+(n.length?" already here. ":" that. "):"")+(r.full?"There's no room for more on this device.":"")}
+$("load").onclick=()=>importText($("imp").value.trim()).then(()=>{window.scrollTo(0,0)});
 $("pick").onclick=()=>$("file").click();
-$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;$("impmsg").textContent=importText(await f.text())?"Backup loaded.":"That file isn't a backup.";$("file").value=""};
+$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;$("file").value="";if(f.size>3e7){$("homemsg").textContent="That file is too big.";return}await importText(await f.text());window.scrollTo(0,0)};
+
+/* ---------- home ---------- */
+const two=n=>String(n).padStart(2,"0");
+async function backAll(){saveLocal();const a=list.map(readRaw).filter(hasWork);if(!a.length){$("homemsg").textContent="Draw something first.";return}const d=new Date();
+ const ok=await save(new Blob([JSON.stringify({app:"alphabet-maker",v:6,all:a})]),"Alphabets backup "+d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate())+".json","homemsg");if(ok){bt=Date.now();saveMeta();home()}}
+$("bkall").onclick=$("rembtn").onclick=backAll;
+function home(){
+ let last=0,total=0;
+ $("cards").innerHTML=list.map(id=>{const o=id===L?S:readRaw(id)||blank(id),d=drawnIn(o),lim=clamp(Math.round(num(o.count,65)),1,99),dn=d.filter(k=>+k>=100||+k<lim).length,n=lim+10+PUN.length,fl=cleanFlag(o.flag),pics=d.slice(0,7).map(k=>svgS(clean(o.g[k].s),true)).join(""),w=Array.isArray(o.words)?o.words.length:0;
+  if(hasWork(o)){total+=d.length+w;last=Math.max(last,num(o.mt,0));for(const k of d)last=Math.max(last,num(o.g[k].t,0))}
+  return '<button class="lang" data-id="'+id+'"><span class="art">'+(fl?flagSVG(fl,'aria-hidden="true"'):d.slice(0,4).map(k=>svgS(clean(o.g[k].s),true)).join("")||'<span class="hint">Nothing drawn yet</span>')+"</span><h2>"+esc(o.name||"No name")+"</h2>"+(fl&&pics?'<span class="mini">'+pics+"</span>":"")+'<span class="bar"><i style="width:'+Math.min(100,dn/n*100)+'%"></i></span><small>'+dn+" of "+n+" drawn"+(w?", "+w+(w===1?" word":" words"):"")+(o.friend===true?". From a friend":"")+"</small></button>"}).join("")+(list.length<MAXLANG?'<button class="lang new" id="newlang">+ New language</button>':"");
+ const days=Math.floor((Date.now()-bt)/864e5),due=solo&&total>=5&&last>bt&&(!bt||days>=7);
+ $("remind").hidden=lsOK&&!due;$("remt").textContent=!lsOK?"This device isn't saving your drawings. Back up now so nothing is lost.":bt?"You've made new things since your last backup.":"Your drawings live only on this device. Back them up so they can't get lost.";
+ $("bkwhen").textContent=bt?"Last backup: "+(days<1?"today or yesterday":days+" days ago"):"No backup yet.";$("undel").hidden=!trash}
+$("cards").onclick=async e=>{const b=e.target.closest("button");if(!b||switching)return;$("homemsg").textContent="";if(b.id!=="newlang"){openLang(+b.dataset.id);return}
+ switching=true;try{await leave();const id=newId();enter(id);S.name="Language "+(list.length+1);S.mt=Date.now();list.push(id);saveLocal();all();syncDb();queue("meta");tab("draw");$("name").focus();$("name").select()}finally{switching=false}};
+$("homebtn").onclick=()=>{$("homemsg").textContent="";tab("home")};
+let dArm=0;
+$("dellang").onclick=async()=>{const b=$("dellang");if(switching)return;if(Date.now()-dArm>4000){dArm=Date.now();b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete language"},4000);return}
+ dArm=0;b.textContent="Delete language";switching=true;try{const d=db;await leave();const id=L,at=list.indexOf(id),p=metaP();trash={id,at,raw:JSON.stringify(S)};list.splice(at,1);if(!list.length)list=[newId()];enter(list[0]);try{localStorage.removeItem(key(id))}catch(e){}saveMeta();if(d)d.doc(p).set({del:true,t:0}).catch(()=>{});all();syncDb();tab("home");$("homemsg").textContent="Language deleted."}finally{switching=false}};
+$("undel").onclick=()=>{if(!trash)return;try{localStorage.setItem(key(trash.id),trash.raw)}catch(e){$("homemsg").textContent="There's no room to bring it back.";return}list.splice(trash.at,0,trash.id);trash=null;saveMeta();$("homemsg").textContent="It's back.";home()};
+
+/* ---------- share ---------- */
+$("share").onclick=async()=>{const m=$("sharemsg");if(!hasWork(S)){m.textContent="Draw some letters first.";return}const data=backup(),b=fname(" language");
+ if(solo&&navigator.canShare)for(const [x,type] of [[".json","application/json"],[".txt","text/plain"]]){const files=[new File([data],b+x,{type})];if(!navigator.canShare({files}))continue;
+  try{await navigator.share({files});m.textContent="Shared.";return}catch(e){if(e.name==="AbortError"){m.textContent="";return}}}
+ if(await save(new Blob([data]),b+".json","sharemsg"))m.textContent="Saved as a file. Send it to your friend."};
+if(solo&&location.protocol==="https:"){$("sitebox").hidden=false;$("site").textContent=location.origin+location.pathname;$("sitecopy").onclick=async()=>{try{await navigator.clipboard.writeText($("site").textContent);$("sitecopy").textContent="Copied"}catch(e){}}}
 
 /* ---------- font ---------- */
 function loadOT(){return window.opentype?Promise.resolve(window.opentype):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js";s.onload=()=>ok(window.opentype);s.onerror=no;document.head.appendChild(s)})}
@@ -523,14 +764,13 @@ $("popsave").onclick=()=>{if(picBlob)save(picBlob,fname(" message.png"),"popmsg"
 $("popx").onclick=()=>{$("pop").hidden=true};
 $("pop").onclick=e=>{if(e.target.id==="pop")$("pop").hidden=true};
 
-function langs(){$("langs").innerHTML=names.map((n,l)=>'<button role="tab" data-l="'+l+'" aria-selected="'+(l===L)+'">'+(flags[l]?flagSVG(flags[l],'aria-hidden="true"'):"")+esc(n||blank(l).name)+"</button>").join("")}
 /* ---------- flag ---------- */
 const PAL=["#d62828","#f77f00","#fcbf49","#2a9d8f","#1d7a3a","#2b44e0","#0b1d51","#7b2cbf","#ff70a6","#8d5524","#ffffff","#141414"];
 let fsel=-1,drag=null,fstack=[],lastSnap=0,ft=0;
 const F=()=>S.flag||{shape:"rect",bg:"#ffffff",items:[]};
 const edit=()=>S.flag||(S.flag=JSON.parse(JSON.stringify(F())));
 function fsnap(force){const now=Date.now();if(force||now-lastSnap>700){fstack.push(JSON.stringify(S.flag||null));if(fstack.length>50)fstack.shift()}lastSnap=now}
-function fsave(now){clearTimeout(ft);const go2=()=>{S.mt=Date.now();saveLocal();queue("meta");flagHeader();langs()};if(now)go2();else ft=setTimeout(go2,300)}
+function fsave(now){clearTimeout(ft);const go2=()=>{S.mt=Date.now();saveLocal();queue("meta");flagHeader()};if(now)go2();else ft=setTimeout(go2,300)}
 function flagHeader(){const b=$("flagbtn");b.classList.toggle("has",!!S.flag);b.innerHTML=S.flag?flagSVG(S.flag,'aria-hidden="true"'):"+ Flag"}
 const R=(x,y,w,h,c)=>({t:"rect",x,y,w,h,r:0,c});
 const PAT={plain:["Plain",()=>["#2b44e0",[]]],two:["Two stripes",()=>["#d62828",[R(150,150,320,100,"#ffffff")]]],three:["Three stripes",()=>["#1d7a3a",[R(150,100,320,68,"#ffffff"),R(150,167,320,68,"#141414")]]],cols:["Three columns",()=>["#2b44e0",[R(150,100,100,220,"#ffffff"),R(250,100,100,220,"#d62828")]]],cross:["Cross",()=>["#d62828",[R(105,100,44,220,"#ffffff"),R(150,100,320,44,"#ffffff")]]],diag:["Diagonal",()=>["#2b44e0",[{t:"rect",x:150,y:100,w:420,h:60,r:-34,c:"#fcbf49"}]]]};
@@ -594,14 +834,10 @@ $("fpic").onclick=()=>{if(!S.flag){$("fmsg").textContent="Design the flag first.
  img.onload=()=>{const c=document.createElement("canvas");c.width=1200;c.height=800;c.getContext("2d").drawImage(img,0,0,1200,800);URL.revokeObjectURL(u);c.toBlob(b=>{if(b)save(b,fname(" flag.png"),"fmsg")},"image/png")};
  img.onerror=()=>{$("fmsg").textContent="The picture couldn't be made here."};img.src=u};
 
-let switching=false;
-$("langs").onclick=async e=>{const b=e.target.closest("button");if(!b||switching)return;const l=+b.dataset.l;if(l===L)return;switching=true;
- for(let n=0;n<60&&db&&(busy||Q.size);n++){if(!busy)flush();await new Promise(r=>setTimeout(r,50))}
- saveLocal();Q.clear();ready=false;db=null;
- L=l;reset(l);try{load(JSON.parse(localStorage.getItem(key(l))||"null"))}catch(e){}
- for(const k in H)delete H[k];act=null;pid=null;saveMeta();all();setStatus("local");syncDb();switching=false};
-function all(){names[L]=S.name;flags[L]=S.flag;fstack=[];fsel=-1;langs();flagHeader();if(!$("v-flag").hidden)renderFlag();$("name").value=S.name;if(!live(S.cur))S.cur=0;shownGrp="";pens();prog();go(S.cur);if(!$("v-write").hidden){kb();out()}if(!$("v-save").hidden)$("bk").value=backup()}
-all();setStatus();
+function all(){fstack=[];fsel=-1;flagHeader();if(!$("v-flag").hidden)renderFlag();$("name").value=S.name;if(!live(S.cur))S.cur=0;shownGrp="";pens();prog();go(S.cur);if(!$("v-write").hidden){kb();out()}if(!$("v-save").hidden)$("bk").value=backup();if(view==="words")words();if(view==="play")play()}
+all();setStatus();tab("home");
+if(hasC){syncDb();cloudList()}
+if(solo&&navigator.storage&&navigator.storage.persist)cv.addEventListener("pointerup",()=>{navigator.storage.persist().catch(()=>{})},{once:true});
 }
 </script>
 </body>
