@@ -89,6 +89,9 @@ main{padding:22px 0 60px}
 .slot[aria-current=true]{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral)}
 svg.g path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.scr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:14px;font-weight:700;color:var(--soft)}
+.scr button{min-height:38px;padding:0 12px;border-radius:99px;font-size:14px;background:var(--paper)}
+.scr button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .seg{display:flex;background:var(--card);border-radius:16px;padding:4px;gap:4px;flex-wrap:wrap}
 .seg button{border:0;background:transparent;border-radius:12px;padding:0 12px}
 .seg button[aria-selected=true]{background:var(--blue);color:#fff}
@@ -112,6 +115,7 @@ svg.g path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:ro
   </div>
   <div>
    <div class="row sp"><div class="seg" id="seg" role="tablist"><button data-g="L">Letters<span></span></button><button data-g="N">Numbers<span></span></button><button data-g="P">Symbols<span></span></button></div><div class="row" id="lrow"><button id="add">+ Add letter</button><button id="rem">Remove last</button></div></div>
+   <div class="scr" id="scr"></div>
    <p class="hint" id="ghint"></p>
    <div id="grid"></div>
   </div>
@@ -243,7 +247,7 @@ const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
 const MAX=LET.length,PENS=[28,48,72],NL=6,LK="alpha-maker-langs";
 const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
-const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},say:{},flag:null,text:[],mt:0});
+const blank=l=>({name:l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,g:{},say:{},flag:null,script:null,text:[],mt:0});
 let L=0,names=[],flags=[];
 const $=id=>document.getElementById(id);
 const S=blank(0);
@@ -252,14 +256,26 @@ let lsOK=true;
 const num=(v,d)=>{v=Number(v);return isFinite(v)?v:d};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const isId=i=>Number.isInteger(i)&&((i>=0&&i<MAX)||(i>=100&&i<110)||(i>=200&&i<200+PUN.length));
+const isId=i=>Number.isInteger(i)&&((i>=0&&i<100)||(i>=100&&i<110)||(i>=200&&i<200+PUN.length));
 const grpOf=i=>i<100?"L":i<200?"N":"P";
-const ch=i=>i<100?LET[i]:i<200?NUM[i-100]:PUN[i-200];
+const SPLIT=s=>s.split(" ");
+const SCRIPTS={
+ en:{n:"English",c:[..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"],s:[]},
+ ar:{n:"Arabic",label:"العربية",rtl:true,c:[..."ابتثجحخدذرزسشصضطظعغفقكلمنهويءآأإؤئةى"],s:SPLIT("alif baa taa thaa jeem haa khaa daal thaal raa zay seen sheen saad daad taa thaa ain ghain faa qaaf kaaf laam meem noon haa waw yaa hamza alif-madda alif-hamza alif-hamza-below waw-hamza yaa-hamza taa-marbuta alif-maqsura")},
+ zh:{n:"Chinese",label:"中文",c:[..."一二三四五六七八九十人大小中上下日月山水火木土金口手目心天子女男我你他好爱家学生国王门马鸟鱼花雨风云白红车书米田力爸妈猫"],s:SPLIT("yī èr sān sì wǔ liù qī bā jiǔ shí rén dà xiǎo zhōng shàng xià rì yuè shān shuǐ huǒ mù tǔ jīn kǒu shǒu mù xīn tiān zǐ nǚ nán wǒ nǐ tā hǎo ài jiā xué shēng guó wáng mén mǎ niǎo yú huā yǔ fēng yún bái hóng chē shū mǐ tián lì bà mā māo")},
+ ja:{n:"Japanese",label:"日本語",c:[..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"],s:(r=>r.concat(r))(SPLIT("a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n"))},
+ te:{n:"Telugu",label:"తెలుగు",c:[..."అఆఇఈఉఊఋౠఎఏఐఒఓఔకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహళఱ"],s:SPLIT("a aa i ii u uu ru ruu e ee ai o oo au ka kha ga gha nga cha chha ja jha nya Ta Tha Da Dha Na ta tha da dha na pa pha ba bha ma ya ra la va sha Sha sa ha La rra")}};
+const SC=()=>S.script&&SCRIPTS[S.script];
+const extra=s=>[...LET].filter(c=>!s.c.includes(c));
+function lch(i){const s=SC();if(!s)return LET[i];return i<s.c.length?s.c[i]:extra(s)[i-s.c.length]}
+const maxL=()=>{const s=SC();return s?Math.min(99,s.c.length+extra(s).length):LET.length};
+const real=i=>{const s=SC();return !!s&&i<100&&i<s.c.length};
+const ch=i=>i<100?lch(i):i<200?NUM[i-100]:PUN[i-200];
 const live=i=>isId(i)&&(i>=100||i<S.count);
 const ids=g=>g==="L"?Array.from({length:S.count},(_,i)=>i):g==="N"?Array.from({length:10},(_,i)=>100+i):Array.from({length:PUN.length},(_,i)=>200+i);
 const order=()=>[...ids("L"),...ids("N"),...ids("P")];
 const free=i=>i>=200+NAMED;
-const label=i=>i<100?"Letter "+(i+1):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
+const label=i=>i<100?"Letter "+(real(i)?lch(i):i+1):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
 const FSH={rect:"M0 0H300V200H0Z",square:"M50 0H250V200H50Z",pennant:"M0 0L300 100L0 200Z",swallow:"M0 0H300L225 100L300 200H0Z",peaks:"M0 0L250 95H95L250 200H0Z",round:"M150 0A100 100 0 1 1 150 200A100 100 0 1 1 150 0Z"};
 const FSN={rect:"Rectangle",square:"Square",pennant:"Pennant",swallow:"Swallowtail",peaks:"Two peaks",round:"Round"};
@@ -276,7 +292,7 @@ function cleanSay(o){const s={};if(o&&typeof o==="object")for(const k in o){cons
 function load(o){
  if(!o||typeof o!=="object")return false;
  S.name=String(o.name||blank(L).name).slice(0,40);
- S.count=clamp(Math.round(num(o.count,65)),1,MAX);
+ S.script=SCRIPTS[o.script]?o.script:null;S.count=clamp(Math.round(num(o.count,65)),1,maxL());
  if(PENS.includes(o.pen))S.pen=o.pen;
  if(typeof o.guide==="boolean")S.guide=o.guide;
  S.g={};const g=o.g||o.glyphs||{};
@@ -309,7 +325,7 @@ function draw(){
  const x=cv.getContext("2d"),W=cv.width,k=W/1000;if(!W)return;
  x.clearRect(0,0,W,W);
  const ink=getComputedStyle(cv).color;
- if(S.cur>=100&&!free(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(640*k)+"px Nunito,sans-serif";x.textAlign="center";x.textBaseline="alphabetic";x.fillText(ch(S.cur),500*k,750*k);x.textAlign="start"}
+ if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+"px Nunito,'Noto Sans',system-ui,sans-serif";x.textAlign="center";x.textBaseline="alphabetic";x.fillText(ch(S.cur),500*k,750*k);x.textAlign="start"}
  const G=[[200,"top",0],[475,"middle",1],[750,"bottom line",0],[900,"tails",1]];
  x.font=Math.round(22*k)+"px Nunito,sans-serif";
  for(const [y,l,dash] of G){x.strokeStyle=y===750?"#ff5a3c":"rgba(120,128,170,.45)";x.lineWidth=Math.max(1,2*k);x.setLineDash(dash?[10*k,10*k]:[]);x.beginPath();x.moveTo(0,y*k);x.lineTo(W,y*k);x.stroke();x.fillStyle=x.strokeStyle;x.fillText(l,14*k,(y-10)*k)}
@@ -339,12 +355,13 @@ function btns(){const h=hist(S.cur),o=order(),n=o.indexOf(S.cur);$("undo").disab
 $("pens").innerHTML=PENS.map((w,n)=>'<button class="pen" data-w="'+w+'" aria-label="'+["Thin","Medium","Thick"][n]+' pen"><i style="width:'+(6+n*5)+'px;height:'+(6+n*5)+'px"></i></button>').join("");
 function pens(){for(const b of document.querySelectorAll(".pen"))b.setAttribute("aria-pressed",+b.dataset.w===S.pen)}
 $("pens").onclick=e=>{const b=e.target.closest(".pen");if(!b)return;S.pen=+b.dataset.w;pens();saveLocal()};
-function keyName(i){const c=ch(i);if(i>=100)return "types as "+c;if(/[a-z]/.test(c))return "types as the "+c+" key";if(/[A-Z]/.test(c))return "types as shift + "+c.toLowerCase();const base={"æ":"a","ø":"o"}[c]||c.normalize("NFD")[0];if(base!==c)return "types as "+c+": press and hold "+base;return "types as the "+c+" key"}
+const hasGuide=i=>i<100?real(i):!free(i);
+function keyName(i){const c=ch(i);if(i>=100||real(i))return "types as "+c;if(/[a-z]/.test(c))return "types as the "+c+" key";if(/[A-Z]/.test(c))return "types as shift + "+c.toLowerCase();const base={"æ":"a","ø":"o"}[c]||c.normalize("NFD")[0];if(base!==c)return "types as "+c+": press and hold "+base;return "types as the "+c+" key"}
 let shownGrp="";
 function go(i){
  if(!live(i))i=0;S.cur=i;
  if(grpOf(i)!==shownGrp)grid();
- $("curl").textContent=label(i);$("guide").hidden=i<100||free(i);$("curk").textContent=keyName(i);$("say").value=S.say[i]||"";
+ $("curl").textContent=label(i);$("guide").hidden=!hasGuide(i);$("curk").textContent=keyName(i);$("say").value=S.say[i]||"";
  for(const b of document.querySelectorAll(".slot"))b.setAttribute("aria-current",+b.dataset.i===S.cur);
  draw();btns();saveLocal();
 }
@@ -352,15 +369,24 @@ $("prev").onclick=()=>{const o=order(),n=o.indexOf(S.cur);if(n>0)go(o[n-1])};
 $("next").onclick=()=>{const o=order(),n=o.indexOf(S.cur);if(n<o.length-1)go(o[n+1]);else{const e=o.find(i=>!drawn(i));if(e!==undefined)go(e);else tab("write")}};
 
 /* ---------- grid ---------- */
+let scrArm="",scrT=0;
+function scr(){const cur=S.script||"own";$("scr").innerHTML="Letters from:"+[["own","My own"],...Object.keys(SCRIPTS).map(k=>[k,SCRIPTS[k].label||SCRIPTS[k].n])].map(([k,n])=>'<button data-k="'+k+'" aria-pressed="'+(k===cur)+'"'+(SCRIPTS[k]?' aria-label="'+SCRIPTS[k].n+'"':"")+'>'+(scrArm===k?"Tap again":esc(n))+"</button>").join("")}
+$("scr").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k==="own"?null:b.dataset.k;if(k===S.script)return;
+ const hasArt=ids("L").some(drawn);if(hasArt&&scrArm!==b.dataset.k){scrArm=b.dataset.k;clearTimeout(scrT);scrT=setTimeout(()=>{scrArm="";scr()},4000);scr();return}
+ scrArm="";const old=SC();S.script=k;const s=SC();
+ for(let i=0;i<99;i++){const was=old&&old.s[i];if(S.say[i]&&S.say[i]!==was)continue;if(s&&s.s[i])S.say[i]=s.s[i];else delete S.say[i]}
+ if(s){S.count=s.c.length;if(/^(Language \d|My alphabet$)/.test(S.name)||Object.values(SCRIPTS).some(x=>x.n===S.name))S.name=s.n}else S.count=Math.min(S.count,maxL());
+ S.text=S.text.filter(t=>!Number.isInteger(t)||live(t));
+ S.mt=Date.now();saveLocal();queue("meta");all()};
 const HINT={L:"Tap a box to draw that letter. Draw anything you like: there are no rules.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
-function slotTag(i){return i<100||free(i)?"":esc(ch(i))}
+function slotTag(i){return i<100?(real(i)?esc(lch(i)):""):free(i)?"":esc(ch(i))}
 function slotHTML(i){const w=S.say[i];return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")+(w?"<i>"+esc(w)+"</i>":"")}
 function grid(){
  const G=grpOf(S.cur);shownGrp=G;
  $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+(S.say[i]?" say":"")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===S.cur)+'">'+slotHTML(i)+"</button>").join("");
  for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.g===G);
- $("lrow").hidden=G!=="L";$("guide").hidden=G==="L";$("guide").setAttribute("aria-pressed",S.guide);
- $("ghint").textContent=HINT[G];$("add").disabled=S.count>=MAX;$("rem").disabled=S.count<=1;
+ $("lrow").hidden=G!=="L";$("scr").hidden=G!=="L";scr();$("guide").setAttribute("aria-pressed",S.guide);
+ $("ghint").textContent=G==="L"&&SC()?"Write each letter in your own handwriting. The faint letter in the box is your guide.":HINT[G];$("add").disabled=S.count>=maxL();$("rem").disabled=S.count<=1;
 }
 function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i));b.classList.toggle("say",!!S.say[i])}
 $("say").oninput=()=>{const v=$("say").value.slice(0,30);if(v.trim())S.say[S.cur]=v;else delete S.say[S.cur];S.mt=Date.now();saveLocal();queue("meta");slot(S.cur)};
@@ -368,7 +394,7 @@ $("grid").onclick=e=>{const b=e.target.closest(".slot");if(b)go(+b.dataset.i)};
 $("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=ids(b.dataset.g),f=l.find(i=>!drawn(i));go(f!==undefined?f:l[0])};
 function prog(){const o=order();let n=0;for(const i of o)if(drawn(i))n++;$("prog").textContent=n+" of "+o.length+" drawn";
  const sb=document.querySelectorAll("#seg span");["L","N","P"].forEach((G,k)=>{const l=ids(G);sb[k].textContent=" "+l.filter(drawn).length+"/"+l.length})}
-$("add").onclick=()=>{if(S.count>=MAX)return;S.count++;S.mt=Date.now();grid();prog();go(S.count-1);queue("meta")};
+$("add").onclick=()=>{if(S.count>=maxL())return;S.count++;S.mt=Date.now();grid();prog();go(S.count-1);queue("meta")};
 let remArm=0;
 $("rem").onclick=()=>{
  if(S.count<=1)return;const last=S.count-1;
@@ -387,7 +413,7 @@ document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(
 /* ---------- write ---------- */
 function kb(){const parts=[];let any=false;for(const [G,name] of [["L","Letters"],["N","Numbers"],["P","Symbols"]]){const ks=ids(G).filter(drawn).map(i=>{const w=S.say[i];return '<button data-i="'+i+'" aria-label="'+esc(label(i)+(w?", said "+w:""))+'">'+svg(i,true)+(w?"<i>"+esc(w)+"</i>":"")+"</button>"});if(ks.length){any=true;parts.push('<div class="kbsep">'+name+"</div>",...ks)}}
  $("kb").innerHTML=parts.join("");$("kbhint").textContent=any?"":"Draw some letters first, and they show up here as keys."}
-function out(){$("out").innerHTML=S.text.map(t=>t===" "?'<span class="sp"></span>':t==="\n"?'<span class="br"></span>':live(t)&&drawn(t)?'<span class="ch">'+svg(t,true)+"</span>":"").join("")+'<span class="caret"></span>'}
+function out(){$("out").dir=SC()&&SC().rtl?"rtl":"ltr";$("out").innerHTML=S.text.map(t=>t===" "?'<span class="sp"></span>':t==="\n"?'<span class="br"></span>':live(t)&&drawn(t)?'<span class="ch">'+svg(t,true)+"</span>":"").join("")+'<span class="caret"></span>'}
 function type(t){if(S.text.length>=2000)return;S.text.push(t);saveLocal();out()}
 $("kb").onclick=e=>{const b=e.target.closest("button");if(b)type(+b.dataset.i)};
 $("space").onclick=()=>type(" ");$("enter").onclick=()=>type("\n");
@@ -414,18 +440,18 @@ function syncDb(){if(!hasC)return;const my=++gen;
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
-  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);S.count=clamp(Math.round(num(m.count,S.count)),1,MAX);if(m.say)S.say=cleanSay(m.say);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
+  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(num(m.count,S.count)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
   ready=true;setStatus("cloud");saveLocal();all();flush();
  }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
 async function flush(){if(!db||!ready||busy)return;busy=true;try{while(Q.size){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,t:S.mt||Date.now()});
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,script:S.script,t:S.mt||Date.now()});
  else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
  setStatus("cloud")}catch(e){setStatus("local")}busy=false}
 
 /* ---------- backup ---------- */
-function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:4,name:S.name,count:S.count,g,say,flag:S.flag})}
+function backup(){const g={};for(const i of order())if(drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:5,script:S.script,name:S.name,count:S.count,g,say,flag:S.flag})}
 const fname=ext=>(S.name.replace(/[^A-Za-z0-9 _-]/g,"").trim()||"My alphabet")+ext;
 const solo=!hasC;
 function plain(data,file){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -454,7 +480,7 @@ function strokeOutline(P,k,ox){
 }
 async function buildFont(){
  const ot=await loadOT(),gl=[new ot.Glyph({name:".notdef",advanceWidth:500,path:new ot.Path()}),new ot.Glyph({name:"space",unicode:32,unicodes:[32],advanceWidth:320,path:new ot.Path()})];
- for(const i of order()){if(!drawn(i))continue;const s=strokes(i),b=bbox(s),ox=60-b[0],P=new ot.Path();for(const k of s)strokeOutline(P,k,ox);const c=ch(i).charCodeAt(0);gl.push(new ot.Glyph({name:i<100?"letter"+(i+1):i<200?"number"+(i-100):"symbol"+(i-199),unicode:c,unicodes:[c],advanceWidth:Math.round(b[1]-b[0]+120),path:P}))}
+ for(const i of order()){if(!drawn(i))continue;const s=strokes(i),b=bbox(s),ox=60-b[0],P=new ot.Path();for(const k of s)strokeOutline(P,k,ox);if(!ch(i))continue;const c=ch(i).codePointAt(0);gl.push(new ot.Glyph({name:i<100?"letter"+(i+1):i<200?"number"+(i-100):"symbol"+(i-199),unicode:c,unicodes:[c],advanceWidth:Math.round(b[1]-b[0]+120),path:P}))}
  const fam=fname("")||"My alphabet",font=new ot.Font({familyName:fam,styleName:"Regular",unitsPerEm:1000,ascender:800,descender:-250,glyphs:gl});
  return {buf:font.toArrayBuffer(),fam};
 }
@@ -489,7 +515,7 @@ $("pic").onclick=()=>{
   if(x+w>maxW&&lines[lines.length-1].length){lines.push([]);x=0}lines[lines.length-1].push({t,b,x,w});x+=w}
  const c=document.createElement("canvas");c.width=W;c.height=Math.round(pad*2+lines.length*lineH);const g2=c.getContext("2d");
  g2.fillStyle="#ffffff";g2.fillRect(0,0,c.width,c.height);g2.strokeStyle="#141833";g2.lineCap="round";g2.lineJoin="round";
- lines.forEach((L,n)=>{const y0=pad+n*lineH;for(const it of L){if(it.t===" ")continue;g2.save();g2.translate(pad+it.x,y0);g2.scale(sc,sc);g2.translate(-(it.b[0]-40),-120);for(const k of strokes(it.t)){g2.lineWidth=k.w;g2.stroke(new Path2D(pathD(k)))}g2.restore()}});
+ lines.forEach((L,n)=>{const y0=pad+n*lineH;for(const it of L){if(it.t===" ")continue;g2.save();g2.translate(SC()&&SC().rtl?W-pad-it.x-it.w:pad+it.x,y0);g2.scale(sc,sc);g2.translate(-(it.b[0]-40),-120);for(const k of strokes(it.t)){g2.lineWidth=k.w;g2.stroke(new Path2D(pathD(k)))}g2.restore()}});
  $("popimg").src=c.toDataURL("image/png");$("popmsg").textContent="";$("popsave").hidden=!canSave();$("pop").hidden=false;
  c.toBlob(b=>{picBlob=b},"image/png");
 };
