@@ -332,7 +332,7 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,monospace;backgro
   <h3>Using your letters on the iPad</h3>
   <ol>
    <li id="how1">The font works in apps that let you choose fonts, like Pages and Keynote. To add it to the iPad it needs a small installer, which Claude can make from your font or backup.</li>
-   <li>With the font chosen, each of your letters lives on a normal key. The Draw page shows which key: letter 1 is the a key, letter 2 is b, and so on. Your numbers and symbols type as the normal ones.</li>
+   <li>With the font chosen, each of your letters lives on a normal key. The Draw page shows which key: letter 1 is the a key, letter 2 is b, and so on. Later letters use accented letters, then the Russian and Greek keyboards. Your numbers and symbols type as the normal ones.</li>
    <li>A keyboard with your own letters printed on the keys needs a small iPad app. Claude can write it, and a Mac with Xcode puts it on the iPad.</li>
   </ol>
   <p class="hint" id="homehint" hidden>Tip: in Safari, tap Share, then Add to Home Screen, and this page opens like an app. Save your backup now and then all the same.</p>
@@ -421,12 +421,12 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </div></div>
 <script>
 {
-const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿ";
+const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿāćčēėęīįłńœōßśšūžźżÀÁÂÄÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÖÕØÙÚÛÜÝŸĀĆČĒĖĘĪĮŁŃŒŌŚŠŪŽŹŻбвгдёжзийклмнпртуфхцчшщъыьэюяБГДЁЖЗИЙЛПУФЦЧШЩЪЫЬЭЮЯαβγδελπσφψω",OWN=200;
 const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
 const PENS=[28,48,72],LK="alpha-maker-langs",LIST="alpha-maker-list",MAXLANG=40;
 const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
-const blank=l=>({name:l>=100?"New language":l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,smooth:true,g:{},say:{},src:{},words:[],flag:null,script:null,friend:false,text:[],mt:0});
+const blank=l=>({name:l>=100?"New language":l?"Language "+(l+1):"My alphabet",count:OWN,big:true,pen:48,cur:0,guide:true,smooth:true,g:{},say:{},src:{},words:[],flag:null,script:null,friend:false,text:[],mt:0});
 let L=0,list=[0],bt=0,view="home";
 const $=id=>document.getElementById(id);
 const S=blank(0);
@@ -435,9 +435,12 @@ let lsOK=true;
 const num=(v,d)=>{v=Number(v);return isFinite(v)?v:d};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const isId=i=>Number.isInteger(i)&&((i>=0&&i<100)||(i>=100&&i<110)||(i>=200&&i<200+PUN.length)||(i>=300&&i<700));
-const baseOf=i=>i>=300?Math.floor((i-300)/4):i,formOf=i=>i>=300?(i-300)%4:0,fidOf=(i,f)=>f?300+i*4+f:i;
-const grpOf=i=>i<100||i>=300?"L":i<200?"N":"P";
+/* letters are ids 0-99, then 1000 up; numbers 100, symbols 200, joined shapes 300-699 */
+const LI=n=>n<100?n:900+n,NI=i=>i>=1000?i-900:i,isL=i=>(i>=0&&i<100)||i>=1000,isF=i=>i>=300&&i<1000;
+const cnt=o=>o.big===true||o.friend===true||SCRIPTS[o.script]?num(o.count,65):OWN;
+const isId=i=>Number.isInteger(i)&&((i>=0&&i<100)||(i>=1000&&i<900+OWN)||(i>=100&&i<110)||(i>=200&&i<200+PUN.length)||(i>=300&&i<700));
+const baseOf=i=>isF(i)?Math.floor((i-300)/4):i,formOf=i=>isF(i)?(i-300)%4:0,fidOf=(i,f)=>f?300+i*4+f:i;
+const grpOf=i=>isL(i)||isF(i)?"L":i<200?"N":"P";
 const SPLIT=s=>s.split(" ");
 const SCRIPTS={
  en:{n:"English",c:[..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"],s:[]},
@@ -451,22 +454,22 @@ const SCRIPTS={
  te:{n:"Telugu",label:"తెలుగు",c:[..."అఆఇఈఉఊఋౠఎఏఐఒఓఔకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహళఱ"],s:SPLIT("a aa i ii u uu ru ruu e ee ai o oo au ka kha ga gha nga cha chha ja jha nya Ta Tha Da Dha Na ta tha da dha na pa pha ba bha ma ya ra la va sha Sha sa ha La rra")}};
 const SC=()=>S.script&&SCRIPTS[S.script];
 const extra=s=>[...LET].filter(c=>!s.c.includes(c));
-function lch(i){const s=SC();if(!s)return LET[i];return i<s.c.length?s.c[i]:extra(s)[i-s.c.length]}
-const maxL=()=>{const s=SC();return s?Math.min(99,s.c.length+extra(s).length):LET.length};
-const real=i=>{const s=SC();return !!s&&i<100&&i<s.c.length};
-const ch=i=>i>=300?lch(baseOf(i)):i<100?lch(i):i<200?NUM[i-100]:PUN[i-200];
+function lch(i){const s=SC();i=NI(i);if(!s)return LET[i];return i<s.c.length?s.c[i]:extra(s)[i-s.c.length]}
+const maxL=()=>{const s=SC();return s?Math.min(99,s.c.length+extra(s).length):OWN};
+const real=i=>{const s=SC();return !!s&&isL(i)&&i<s.c.length};
+const ch=i=>isF(i)?lch(baseOf(i)):isL(i)?lch(i):i<200?NUM[i-100]:PUN[i-200];
 const JR="ادذرزوآأإؤةى",JA="اآأإ",J4="عغه";
 /* how an Arabic letter joins: D both sides, R only to the letter before it, "" never */
-const jt=i=>S.script!=="ar"||i>=100||!real(i)||lch(i)==="ء"?"":JR.includes(lch(i))?"R":"D";
+const jt=i=>S.script!=="ar"||!isL(i)||!real(i)||lch(i)==="ء"?"":JR.includes(lch(i))?"R":"D";
 const formsOf=i=>{const t=jt(i);return !t?[]:t==="D"?[1,2,3]:JA.includes(lch(i))?[3,1]:[3]};
 const needOf=i=>{const t=jt(i),c=t&&lch(i);return t==="D"?(J4.includes(c)?[1,2,3]:[1]):c==="ا"?[1]:[]};
-const live=i=>isId(i)&&(i>=300?baseOf(i)<S.count&&formsOf(baseOf(i)).includes(formOf(i)):i>=100||i<S.count);
-const ids=g=>g==="L"?Array.from({length:S.count},(_,i)=>i):g==="N"?Array.from({length:10},(_,i)=>100+i):Array.from({length:PUN.length},(_,i)=>200+i);
+const live=i=>isId(i)&&(isF(i)?baseOf(i)<S.count&&formsOf(baseOf(i)).includes(formOf(i)):!isL(i)||NI(i)<S.count);
+const ids=g=>g==="L"?Array.from({length:S.count},(_,i)=>LI(i)):g==="N"?Array.from({length:10},(_,i)=>100+i):Array.from({length:PUN.length},(_,i)=>200+i);
 const order=()=>[...ids("L"),...ids("N"),...ids("P")];
 const free=i=>i>=200+NAMED&&i<300;
 const walk=()=>order().flatMap(i=>[i,...needOf(i).map(f=>fidOf(i,f))]);
 const FNAME=i=>{const f=formOf(i),a=JA.includes(ch(i));return ["alone",a?"after ل":"start","middle","end"][f]};
-const label=i=>i>=300?"Letter "+ch(i)+", "+FNAME(i):i<100?"Letter "+(real(i)?lch(i):i+1+(lent(i)?" ("+lent(i)+")":"")):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
+const label=i=>isF(i)?"Letter "+ch(i)+", "+FNAME(i):isL(i)?"Letter "+(real(i)?lch(i):NI(i)+1+(lent(i)?" ("+lent(i)+")":"")):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
 const FSH={rect:"M0 0H300V200H0Z",square:"M50 0H250V200H50Z",pennant:"M0 0L300 100L0 200Z",swallow:"M0 0H300L225 100L300 200H0Z",peaks:"M0 0L250 95H95L250 200H0Z",round:"M150 0A100 100 0 1 1 150 200A100 100 0 1 1 150 0Z"};
 const FSN={rect:"Rectangle",square:"Square",pennant:"Pennant",swallow:"Swallowtail",peaks:"Two peaks",round:"Round"};
@@ -481,20 +484,20 @@ const flagSVG=(f,attrs)=>'<svg viewBox="0 0 300 200" '+attrs+'>'+flagInner(f,-1)
 function cleanFlag(f){if(!f||typeof f!=="object"||!FSH[f.shape])return null;const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#ffffff";return{shape:f.shape,bg:hex(f.bg),items:(Array.isArray(f.items)?f.items:[]).filter(it=>it&&SHP[it.t]).slice(0,60).map(it=>({t:it.t,x:clamp(num(it.x,150),-200,500),y:clamp(num(it.y,100),-200,400),w:clamp(num(it.w,80),5,500),h:clamp(num(it.h,80),5,500),r:clamp(num(it.r,0),-180,180),c:hex(it.c)}))}}
 function cleanSay(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k,v=o[k];if(isId(i)&&typeof v==="string"&&v.trim())s[i]=v.slice(0,30)}return s}
 const ALLC=new Set(Object.values(SCRIPTS).flatMap(s=>s.c));
-function cleanSrc(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k;if(isId(i)&&i<100&&ALLC.has(o[k]))s[i]=o[k]}return s}
+function cleanSrc(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k;if(isId(i)&&isL(i)&&ALLC.has(o[k]))s[i]=o[k]}return s}
 /* a letter borrowed from another language, in a language he makes himself */
-const lent=i=>S.script||i>=100?"":S.src[i]||"";
-function cleanWords(a){return(Array.isArray(a)?a:[]).filter(x=>x&&Array.isArray(x.w)&&typeof x.m==="string"&&x.m.trim()).map(x=>({w:x.w.filter(t=>t===" "||(isId(t)&&t<300)).slice(0,40),m:x.m.trim().slice(0,60)})).filter(x=>x.w.length).slice(0,1000)}
+const lent=i=>S.script||!isL(i)?"":S.src[i]||"";
+function cleanWords(a){return(Array.isArray(a)?a:[]).filter(x=>x&&Array.isArray(x.w)&&typeof x.m==="string"&&x.m.trim()).map(x=>({w:x.w.filter(t=>t===" "||(isId(t)&&!isF(t))).slice(0,40),m:x.m.trim().slice(0,60)})).filter(x=>x.w.length).slice(0,1000)}
 function load(o){
  if(!o||typeof o!=="object")return false;
  S.name=String(o.name||blank(L).name).slice(0,40);
- S.script=SCRIPTS[o.script]?o.script:null;S.count=clamp(Math.round(num(o.count,65)),1,maxL());
+ S.script=SCRIPTS[o.script]?o.script:null;S.count=clamp(Math.round(cnt(o)),1,maxL());S.big=o.big===true||!S.script&&o.friend!==true;
  if(PENS.includes(o.pen))S.pen=o.pen;
  if(typeof o.guide==="boolean")S.guide=o.guide;
  S.smooth=o.smooth!==false;S.friend=o.friend===true;S.words=cleanWords(o.words);
  S.g={};const g=o.g||o.glyphs||{};
  for(const k in g){const i=+k;if(isId(i)){const v=g[k];const s=clean(Array.isArray(v)?v:v&&v.s);if(s.length)S.g[i]={s,t:num(v.t,Date.now())}}}
- if(Array.isArray(o.text))S.text=o.text.filter(t=>t===" "||t==="\n"||(isId(t)&&t<300)).slice(0,2000);
+ if(Array.isArray(o.text))S.text=o.text.filter(t=>t===" "||t==="\n"||(isId(t)&&!isF(t))).slice(0,2000);
  S.say=cleanSay(o.say);S.src=cleanSrc(o.src);S.flag=cleanFlag(o.flag);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
  return true;
 }
@@ -516,7 +519,7 @@ function bbox(s){let a=1e9,b=-1e9;for(const k of s)for(let j=0;j<k.p.length;j+=2
 function pathD(k){const p=k.p;let d="M"+p[0]+" "+p[1];if(p.length===2)return d+"l0.1 0";for(let j=2;j<p.length;j+=2)d+="L"+p[j]+" "+p[j+1];return d}
 function svgS(s,trim){let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg class="g" viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
 const svg=(i,trim)=>svgS(strokes(i),trim);
-const sayOf=i=>S.say[i]||(i<100?(real(i)?lch(i):""):free(i)?"":ch(i));
+const sayOf=i=>S.say[i]||(isL(i)?(real(i)?lch(i):""):free(i)?"":ch(i));
 const wordSay=w=>w.map(t=>t===" "?" ":sayOf(t)).join(S.script==="ar"?"-":"").replace(/-? -?/g," ").trim();
 /* ---------- joining ---------- */
 const JY=715;
@@ -556,7 +559,7 @@ function draw(){
  x.clearRect(0,0,W,W);
  const ink=getComputedStyle(cv).color;
  if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+(/[\u0600-\u06ff]/.test(guideText(S.cur))?"px 'Geeza Pro','Noto Sans Arabic',system-ui,sans-serif":"px Nunito,'Noto Sans',system-ui,sans-serif");x.textAlign="center";x.textBaseline="alphabetic";x.fillText(guideText(S.cur),500*k,750*k);x.textAlign="start"}
- if(S.cur>=300){const f=formOf(S.cur),al=JA.includes(ch(S.cur));x.strokeStyle="#ff5a3c";x.lineWidth=10*k;x.lineCap="round";const sides=al?(f===3?[1]:[]):f===1?[-1]:f===2?[-1,1]:[1];for(const s of sides){x.beginPath();x.moveTo((s<0?8:992)*k,JY*k);x.lineTo((s<0?70:930)*k,JY*k);x.stroke()}}
+ if(isF(S.cur)){const f=formOf(S.cur),al=JA.includes(ch(S.cur));x.strokeStyle="#ff5a3c";x.lineWidth=10*k;x.lineCap="round";const sides=al?(f===3?[1]:[]):f===1?[-1]:f===2?[-1,1]:[1];for(const s of sides){x.beginPath();x.moveTo((s<0?8:992)*k,JY*k);x.lineTo((s<0?70:930)*k,JY*k);x.stroke()}}
  const G=[[200,"top",0],[475,"middle",1],[750,"bottom line",0],[900,"tails",1]];
  x.font=Math.round(22*k)+"px Nunito,sans-serif";
  for(const [y,l,dash] of G){x.strokeStyle=y===750?"#ff5a3c":"rgba(120,128,170,.45)";x.lineWidth=Math.max(1,2*k);x.setLineDash(dash?[10*k,10*k]:[]);x.beginPath();x.moveTo(0,y*k);x.lineTo(W,y*k);x.stroke();x.fillStyle=x.strokeStyle;x.fillText(l,14*k,(y-10)*k)}
@@ -614,7 +617,7 @@ function btns(){const h=hist(S.cur),o=walk(),n=at(o);$("undo").disabled=!h.u.len
 $("pens").innerHTML=PENS.map((w,n)=>'<button class="pen" data-w="'+w+'" aria-label="'+["Thin","Medium","Thick"][n]+' pen"><i style="width:'+(6+n*5)+'px;height:'+(6+n*5)+'px"></i></button>').join("");
 function pens(){for(const b of document.querySelectorAll("#pens .pen"))b.setAttribute("aria-pressed",+b.dataset.w===S.pen);$("smooth").setAttribute("aria-pressed",S.smooth)}
 $("pens").onclick=e=>{const b=e.target.closest(".pen");if(!b)return;S.pen=+b.dataset.w;pens();saveLocal()};
-const hasGuide=i=>i>=300?true:i<100?real(i)||!!lent(i):!free(i);
+const hasGuide=i=>isF(i)?true:isL(i)?real(i)||!!lent(i):!free(i);
 const TT="\u0640";
 function guideText(i){if(lent(i))return lent(i);const c=ch(i),f=formOf(i);return !f?c:JA.includes(c)&&f===1?"ل"+c:f===1?c+TT:f===2?TT+c+TT:TT+c}
 function chip(i,f){const c=lch(i);return !f?c:JA.includes(c)&&f===1?"ل"+c:f===1?c+TT:f===2?TT+c+TT:TT+c}
@@ -623,7 +626,7 @@ function forms(){const i=baseOf(S.cur),fs=formsOf(i),box=$("forms");box.hidden=$
  const al=JA.includes(lch(i));
  $("fhint").textContent=!f?(need.length?"Draw the shapes with an orange dot too, so your words join up.":"This letter joins by itself."):need.includes(f)?(al?"Draw ل and "+lch(i)+" together, like the guide.":"Follow the guide. The orange mark shows where the next letter joins."):drawn(S.cur)?"Used where it fits in a word.":"You can skip this one. "+(f===2?"Your start shape is used.":f===1?"Your separate letters are used.":"Your alone shape is used.")}
 $("forms").onclick=e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)};
-function keyName(i){const c=ch(i);if(i>=300)return "how it looks "+(JA.includes(c)&&formOf(i)===1?"after ل":"at the "+FNAME(i)+(formOf(i)===2?"":" of a word")).replace("at the middle","in the middle of a word");if(i>=100||real(i))return "types as "+c;if(/[a-z]/.test(c))return "types as the "+c+" key";if(/[A-Z]/.test(c))return "types as shift + "+c.toLowerCase();const base={"æ":"a","ø":"o"}[c]||c.normalize("NFD")[0];if(base!==c)return "types as "+c+": press and hold "+base;return "types as the "+c+" key"}
+function keyName(i){const c=ch(i);if(isF(i))return "how it looks "+(JA.includes(c)&&formOf(i)===1?"after ل":"at the "+FNAME(i)+(formOf(i)===2?"":" of a word")).replace("at the middle","in the middle of a word");if(!isL(i)||real(i))return "types as "+c;if(/[a-z]/.test(c))return "types as the "+c+" key";if(/[A-Z]/.test(c))return "types as shift + "+c.toLowerCase();if(/[а-яёА-ЯЁ]/.test(c))return "types as "+c+" on the Russian keyboard";if(/[α-ω]/.test(c))return "types as "+c+" on the Greek keyboard";const lo=c.toLowerCase(),base={"æ":"a","ø":"o","œ":"o","ł":"l","ß":"s"}[lo]||lo.normalize("NFD")[0];if(base!==c)return "types as "+c+": "+(lo!==c?"shift, then ":"")+"press and hold "+base;return "types as the "+c+" key"}
 let shownGrp="";
 function go(i){
  if(!live(i))i=0;S.cur=i;
@@ -642,12 +645,12 @@ function scr(){const cur=S.script||"own";$("scr").innerHTML="Letters from:"+[["o
 $("scr").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k==="own"?null:b.dataset.k;if(k===S.script)return;
  const hasArt=ids("L").some(drawn);if(hasArt&&scrArm!==b.dataset.k){scrArm=b.dataset.k;clearTimeout(scrT);scrT=setTimeout(()=>{scrArm="";scr()},4000);scr();return}
  scrArm="";const old=SC();S.script=k;const s=SC();
- for(let i=0;i<99;i++){const was=old&&old.s[i];if(S.say[i]&&S.say[i]!==was)continue;if(s&&s.s[i])S.say[i]=s.s[i];else delete S.say[i]}
- if(s){S.count=s.c.length;if(/^(Language \d+|My alphabet|New language)$/.test(S.name)||Object.values(SCRIPTS).some(x=>x.n===S.name))S.name=s.n}else S.count=Math.min(S.count,maxL());
+ for(let n=0;n<OWN;n++){const i=LI(n),was=old&&old.s[n];if(S.say[i]&&S.say[i]!==was)continue;if(s&&s.s[n])S.say[i]=s.s[n];else delete S.say[i]}
+ if(s){S.count=s.c.length;if(/^(Language \d+|My alphabet|New language)$/.test(S.name)||Object.values(SCRIPTS).some(x=>x.n===S.name))S.name=s.n}else{S.count=OWN;S.big=true}
  S.text=S.text.filter(t=>!Number.isInteger(t)||live(t));
  S.mt=Date.now();saveLocal();queue("meta");all()};
 const HINT={L:"Tap a box to draw that letter. Draw anything you like, or pick letters from other languages to start from.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
-function slotTag(i){return i<100?esc(real(i)?lch(i):lent(i)):free(i)?"":esc(ch(i))}
+function slotTag(i){return isL(i)?esc(real(i)?lch(i):lent(i)):free(i)?"":esc(ch(i))}
 function slotHTML(i){const w=S.say[i];return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")+(w?"<i>"+esc(w)+"</i>":"")+(drawn(i)&&needOf(i).some(f=>!drawn(fidOf(i,f)))?"<u></u>":"")}
 function grid(){
  const G=grpOf(S.cur);shownGrp=G;
@@ -662,15 +665,15 @@ $("grid").onclick=e=>{const b=e.target.closest(".slot");if(b)go(+b.dataset.i)};
 $("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=ids(b.dataset.g),f=l.find(i=>!drawn(i));go(f!==undefined?f:l[0])};
 function prog(){const o=order();let n=0;for(const i of o)if(drawn(i))n++;const jn=o.flatMap(i=>needOf(i).map(f=>fidOf(i,f)));$("prog").textContent=n+" of "+o.length+" drawn"+(jn.length?", "+jn.filter(drawn).length+" of "+jn.length+" joined":"");
  const sb=document.querySelectorAll("#seg span");["L","N","P"].forEach((G,k)=>{const l=ids(G);sb[k].textContent=" "+l.filter(drawn).length+"/"+l.length})}
-$("add").onclick=()=>{if(S.count>=maxL())return;S.count++;S.mt=Date.now();grid();prog();go(S.count-1);queue("meta")};
+$("add").onclick=()=>{if(S.count>=maxL())return;S.count++;S.mt=Date.now();grid();prog();go(LI(S.count-1));queue("meta")};
 let remArm=0;
 $("rem").onclick=()=>{
- if(S.count<=1)return;const last=S.count-1;
+ if(S.count<=1)return;const last=LI(S.count-1);
  if(drawn(last)&&Date.now()-remArm>4000){remArm=Date.now();$("rem").textContent="Tap again to remove";setTimeout(()=>{$("rem").textContent="Remove last"},4000);return}
  remArm=0;$("rem").textContent="Remove last";
- for(const i of [last,...[1,2,3].map(f=>fidOf(last,f))])if(S.g[i]){delete S.g[i];queue(String(i))}delete S.say[last];delete S.src[last];S.words=S.words.filter(x=>!x.w.includes(last));
- S.count--;S.mt=Date.now();S.text=S.text.filter(t=>!(Number.isInteger(t)&&t<100&&t>=S.count));
- queue("meta");grid();prog();go(Math.min(S.cur,S.count-1));
+ for(const i of [last,...(last<100?[1,2,3].map(f=>fidOf(last,f)):[])])if(S.g[i]){delete S.g[i];queue(String(i))}delete S.say[last];delete S.src[last];S.words=S.words.filter(x=>!x.w.includes(last));
+ S.count--;S.mt=Date.now();S.text=S.text.filter(t=>!(Number.isInteger(t)&&isL(t)&&NI(t)>=S.count));
+ queue("meta");grid();prog();go(live(S.cur)?S.cur:LI(S.count-1));
 };
 $("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta");$("fname").textContent=S.name};
 
@@ -683,11 +686,11 @@ function drawMix(){const s=SCRIPTS[mixK];$("mixtabs").innerHTML=Object.keys(SCRI
 $("mixbtn").onclick=()=>{mixNew=[];$("mixmsg").textContent="Tap the letters you want. Mix as many languages as you like.";$("mix").hidden=false;drawMix();$("mixgrid").scrollTop=0};
 $("mixtabs").onclick=e=>{const b=e.target.closest("button");if(b){mixK=b.dataset.k;drawMix();$("mixgrid").scrollTop=0}};
 $("mixgrid").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=b.dataset.c,snd=sndOf(mixK,c),m=$("mixmsg");let i=slotOf(c);
- if(i!==undefined){if(drawn(i)){m.textContent="You've already drawn "+c+" in box "+(i+1)+". Clear that drawing first to take it out.";return}
+ if(i!==undefined){if(drawn(i)){m.textContent="You've already drawn "+c+" in box "+(NI(i)+1)+". Clear that drawing first to take it out.";return}
   delete S.src[i];if(S.say[i]===snd)delete S.say[i];mixNew=mixNew.filter(x=>x!==i);m.textContent=c+" taken out."}
  else{const open=x=>!drawn(x)&&!S.src[x]&&!S.say[x],l=ids("L"),cur=l.includes(S.cur)?S.cur:0;i=l.find(x=>x>=cur&&open(x));if(i===undefined)i=l.find(open);
-  if(i===undefined){if(S.count>=maxL()){m.textContent="All the boxes are full.";return}i=S.count++}
-  S.src[i]=c;S.say[i]=snd;mixNew.push(i);m.textContent=c+" is in box "+(i+1)+"."}
+  if(i===undefined){if(S.count>=maxL()){m.textContent="All the boxes are full.";return}i=LI(S.count++)}
+  S.src[i]=c;S.say[i]=snd;mixNew.push(i);m.textContent=c+" is in box "+(NI(i)+1)+"."}
  S.mt=Date.now();saveLocal();queue("meta");b.setAttribute("aria-pressed",slotOf(c)!==undefined)};
 function mixClose(){$("mix").hidden=true;grid();prog();go(mixNew.length?Math.min(...mixNew):S.cur)}
 $("mixdone").onclick=mixClose;$("mix").onclick=e=>{if(e.target.id==="mix")mixClose()};
@@ -773,22 +776,22 @@ function syncDb(){if(!hasC)return;const my=++gen;
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
-  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(num(m.count,S.count)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.src)S.src=cleanSrc(m.src);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);if(m.words)S.words=cleanWords(m.words);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
+  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(cnt(m)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.src)S.src=cleanSrc(m.src);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);if(m.words)S.words=cleanWords(m.words);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
   ready=true;setStatus("cloud");saveLocal();all();if(view==="home")home();flush();
  }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
 async function flush(){if(!db||!ready||busy)return;busy=true;const my=gen;try{while(Q.size&&my===gen){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,script:S.script,src:S.src,words:S.words,t:S.mt||Date.now()});
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,big:S.big,friend:S.friend,say:S.say,flag:S.flag,script:S.script,src:S.src,words:S.words,t:S.mt||Date.now()});
  else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
  if(my===gen)setStatus("cloud")}catch(e){if(my===gen)setStatus("local")}busy=false}
 async function cloudList(){try{const d=await claude.use("db");if(!d)return;const c=await d.collection("meta").get();let n=0;
  for(const doc of c.docs){const k=/^main(\d*)$/.exec(doc.id||""),m=doc.data()||{};if(!k||m.del)continue;const id=k[1]?+k[1]-1:0;if(list.includes(id)||list.length>=MAXLANG)continue;
-  localStorage.setItem(key(id),JSON.stringify({name:m.name,count:m.count,say:m.say,flag:m.flag,script:m.script,words:m.words,mt:0,g:{}}));list.push(id);n++}
+  localStorage.setItem(key(id),JSON.stringify({name:m.name,count:m.count,big:m.big,friend:m.friend,say:m.say,flag:m.flag,script:m.script,words:m.words,mt:0,g:{}}));list.push(id);n++}
  if(n){saveMeta();if(view==="home")home()}}catch(e){}}
 
 /* ---------- backup ---------- */
-function backup(){const g={};for(const i of Object.keys(S.g).map(Number))if(live(i)&&drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:6,script:S.script,name:S.name,count:S.count,g,say,src:S.src,words:S.words,flag:S.flag})}
+function backup(){const g={};for(const i of Object.keys(S.g).map(Number))if(live(i)&&drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:6,script:S.script,name:S.name,count:S.count,big:S.big,g,say,src:S.src,words:S.words,flag:S.flag})}
 const fname=ext=>(S.name.replace(/[^A-Za-z0-9 _-]/g,"").trim()||"My alphabet")+ext;
 const solo=!hasC;
 function plain(data,file){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -812,7 +815,7 @@ async function openLang(id){if(switching)return;switching=true;try{if(id!==L){aw
 /* adds languages as new ones; never touches what is already here */
 async function addLangs(arr,friend){if(switching)return null;switching=true;const added=[],r={added,same:0,full:false};try{
  await leave();const back=L,have=new Set(list.map(readRaw).filter(Boolean).map(sig));
- for(const o of arr){if(list.length>=MAXLANG){r.full=true;break}const id=newId();enter(id);if(!load(o))continue;S.friend=friend||o.friend===true;S.mt=Date.now();
+ for(const o of arr){if(list.length>=MAXLANG){r.full=true;break}const id=newId();enter(id);if(!load({...o,friend:friend||o.friend===true}))continue;S.mt=Date.now();
   const raw=JSON.parse(JSON.stringify(S));if(have.has(sig(raw))){r.same++;continue}
   try{localStorage.setItem(key(id),JSON.stringify(S))}catch(e){r.full=true;try{localStorage.removeItem(key(id))}catch(_){}break}
   have.add(sig(raw));list.push(id);added.push(id)}
@@ -833,7 +836,7 @@ async function backAll(){saveLocal();const a=list.map(readRaw).filter(hasWork);i
 $("bkall").onclick=$("rembtn").onclick=backAll;
 function home(){
  let last=0,total=0;
- $("cards").innerHTML=list.map(id=>{const o=id===L?S:readRaw(id)||blank(id),d=drawnIn(o),lim=clamp(Math.round(num(o.count,65)),1,99),dn=d.filter(k=>+k<300&&(+k>=100||+k<lim)).length,n=lim+10+PUN.length,fl=cleanFlag(o.flag),pics=d.slice(0,7).map(k=>svgS(clean(o.g[k].s),true)).join(""),w=Array.isArray(o.words)?o.words.length:0;
+ $("cards").innerHTML=list.map(id=>{const o=id===L?S:readRaw(id)||blank(id),d=drawnIn(o),lim=clamp(Math.round(cnt(o)),1,OWN),dn=d.filter(k=>!isF(+k)&&(!isL(+k)||NI(+k)<lim)).length,n=lim+10+PUN.length,fl=cleanFlag(o.flag),pics=d.slice(0,7).map(k=>svgS(clean(o.g[k].s),true)).join(""),w=Array.isArray(o.words)?o.words.length:0;
   if(hasWork(o)){total+=d.length+w;last=Math.max(last,num(o.mt,0));for(const k of d)last=Math.max(last,num(o.g[k].t,0))}
   return '<button class="lang" data-id="'+id+'"><span class="art">'+(fl?flagSVG(fl,'aria-hidden="true"'):d.slice(0,4).map(k=>svgS(clean(o.g[k].s),true)).join("")||'<span class="hint">Nothing drawn yet</span>')+"</span><h2>"+esc(o.name||"No name")+"</h2>"+(fl&&pics?'<span class="mini">'+pics+"</span>":"")+'<span class="bar"><i style="width:'+Math.min(100,dn/n*100)+'%"></i></span><small>'+dn+" of "+n+" drawn"+(w?", "+w+(w===1?" word":" words"):"")+(o.friend===true?". From a friend":"")+"</small></button>"}).join("")+(list.length<MAXLANG?'<button class="lang new" id="newlang">+ New language</button>':"");
  const days=Math.floor((Date.now()-bt)/864e5),due=solo&&total>=5&&last>bt&&(!bt||days>=7);
@@ -865,7 +868,7 @@ function strokeOutline(P,k,ox){
 }
 async function buildFont(){
  const ot=await loadOT(),gl=[new ot.Glyph({name:".notdef",advanceWidth:500,path:new ot.Path()}),new ot.Glyph({name:"space",unicode:32,unicodes:[32],advanceWidth:320,path:new ot.Path()})];
- for(const i of order()){if(!drawn(i))continue;const s=strokes(i),b=bbox(s),ox=60-b[0],P=new ot.Path();for(const k of s)strokeOutline(P,k,ox);if(!ch(i))continue;const c=ch(i).codePointAt(0);gl.push(new ot.Glyph({name:i<100?"letter"+(i+1):i<200?"number"+(i-100):"symbol"+(i-199),unicode:c,unicodes:[c],advanceWidth:Math.round(b[1]-b[0]+120),path:P}))}
+ for(const i of order()){if(!drawn(i))continue;const s=strokes(i),b=bbox(s),ox=60-b[0],P=new ot.Path();for(const k of s)strokeOutline(P,k,ox);if(!ch(i))continue;const c=ch(i).codePointAt(0);gl.push(new ot.Glyph({name:isL(i)?"letter"+(NI(i)+1):i<200?"number"+(i-100):"symbol"+(i-199),unicode:c,unicodes:[c],advanceWidth:Math.round(b[1]-b[0]+120),path:P}))}
  const subs=[],ligs=[],at={};
  if(S.script==="ar"){gl.forEach((x,n)=>{if(x.unicode)at[x.unicode]=n});
   const put=(name,o,uni)=>{const P=new ot.Path();for(const k of o.s)strokeOutline(P,k,-o.x0);const d={name,advanceWidth:Math.round(o.w),path:P};if(uni){d.unicode=uni;d.unicodes=[uni]}return gl.push(new ot.Glyph(d))-1};
