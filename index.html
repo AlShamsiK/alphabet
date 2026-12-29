@@ -456,6 +456,8 @@ const SCRIPTS={
  en:{n:"English",c:[..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"],s:[]},
  ar:{n:"Arabic",label:"العربية",rtl:true,c:[..."ابتثجحخدذرزسشصضطظعغفقكلمنهويءآأإؤئةى"],s:SPLIT("alif baa taa thaa jeem haa khaa daal thaal raa zay seen sheen saad daad taa thaa ain ghain faa qaaf kaaf laam meem noon haa waw yaa hamza alif-madda alif-hamza alif-hamza-below waw-hamza yaa-hamza taa-marbuta alif-maqsura")},
  sd:{n:"Sindhi",label:"سنڌي",rtl:true,c:[..."ابٻڀتٿٽٺثپجڄڃچڇحخدڌڏڊڍذرڙزسشصضطظعغفڦقڪکگڳڱلمنڻوهھءيآئ۽۾"],s:SPLIT("a b bb bh t th T Th s p j jj ny ch chh h kh d dh dd D Dh z r R z s sh s z t z ain gh f ph q k k'h g gg ng l m n N w h h hamza y aa hamza-y ain mein")},
+ nk:{n:"N'Ko",label:"ߒߞߏ",rtl:true,c:[..."ߊߋߌߍߎߏߐߑߒߓߔߕߖߗߘߙߚߛߜߝߞߟߠߡߢߣߤߥߦߧ"],s:SPLIT("a ay ee eh oo oh aw stop ng b p t j ch d r rr s gb f k l na-woloso m ny n h w y nya-woloso")},
+ bm:{n:"Bambara",label:"Bamanankan",c:[..."abcdeɛfghijklmnɲŋoɔprstuwyzABCDEƐFGHIJKLMNƝŊOƆPRSTUWYZ"],s:(r=>r.concat(r))(SPLIT("a b ch d ay eh f g h ee j k l m n ny ng oh aw p r s t oo w y z"))},
  zh:{n:"Chinese",label:"中文",c:[..."一二三四五六七八九十人大小中上下日月山水火木土金口手目心天子女男我你他好爱家学生国王门马鸟鱼花雨风云白红车书米田力爸妈猫"],s:SPLIT("yī èr sān sì wǔ liù qī bā jiǔ shí rén dà xiǎo zhōng shàng xià rì yuè shān shuǐ huǒ mù tǔ jīn kǒu shǒu mù xīn tiān zǐ nǚ nán wǒ nǐ tā hǎo ài jiā xué shēng guó wáng mén mǎ niǎo yú huā yǔ fēng yún bái hóng chē shū mǐ tián lì bà mā māo")},
  ja:{n:"Japanese",label:"日本語",c:[..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"],s:(r=>r.concat(r))(SPLIT("a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n"))},
  ru:{n:"Russian",label:"Русский",c:[..."абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"],s:(r=>r.concat(r))(SPLIT("a b v g d ye yo zh z ee y k l m n o p r s t oo f kh ts ch sh shch hard-sign ih soft-sign eh yoo ya"))},
@@ -463,7 +465,7 @@ const SCRIPTS={
  ko:{n:"Korean",label:"한국어",c:[..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ"],s:SPLIT("g n d r m b s ng j ch k t p h kk tt pp ss jj a ya eo yeo o yo u yu eu i ae yae e ye wa wae oe wo we wi ui")},
  hi:{n:"Hindi",label:"हिन्दी",c:[..."अआइईउऊऋएऐओऔकखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह"],s:SPLIT("a aa i ee u oo ri e ai o au ka kha ga gha nga cha chha ja jha nya Ta Tha Da Dha Na ta tha da dha na pa pha ba bha ma ya ra la va sha Sha sa ha")},
  te:{n:"Telugu",label:"తెలుగు",c:[..."అఆఇఈఉఊఋౠఎఏఐఒఓఔకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహళఱ"],s:SPLIT("a aa i ii u uu ru ruu e ee ai o oo au ka kha ga gha nga cha chha ja jha nya Ta Tha Da Dha Na ta tha da dha na pa pha ba bha ma ya ra la va sha Sha sa ha La rra")}};
-const AJ=()=>S.script==="ar"||S.script==="sd";
+const AJ=()=>["ar","sd","nk"].includes(S.script),FJ=()=>AJ()&&S.script!=="nk"; /* N'Ko joins without changing shape */
 const SC=()=>S.script&&SCRIPTS[S.script];
 const extra=s=>[...LET].filter(c=>!s.c.includes(c));
 function lch(i){const s=SC();i=NI(i);if(!s)return LET[i];return i<s.c.length?s.c[i]:extra(s)[i-s.c.length]}
@@ -473,8 +475,8 @@ const ch=i=>isF(i)?lch(baseOf(i)):isL(i)?lch(i):i<200?NUM[i-100]:PUN[i-200];
 const JR="ادذرزوآأإؤةىڌڏڊڍڙ",JA="اآأإ",J4="عغهھ";
 /* how an Arabic letter joins: D both sides, R only to the letter before it, "" never */
 const jt=i=>!AJ()||!isL(i)||!real(i)||"ء۽۾".includes(lch(i))?"":JR.includes(lch(i))?"R":"D";
-const formsOf=i=>{const t=jt(i);return !t?[]:t==="D"?[1,2,3]:JA.includes(lch(i))?[3,1]:[3]};
-const needOf=i=>{const t=jt(i),c=t&&lch(i);return t==="D"?(J4.includes(c)?[1,2,3]:[1]):c==="ا"?[1]:[]};
+const formsOf=i=>{const t=FJ()&&jt(i);return !t?[]:t==="D"?[1,2,3]:JA.includes(lch(i))?[3,1]:[3]};
+const needOf=i=>{const t=FJ()&&jt(i),c=t&&lch(i);return t==="D"?(J4.includes(c)?[1,2,3]:[1]):c==="ا"?[1]:[]};
 const live=i=>isId(i)&&(isF(i)?baseOf(i)<S.count&&formsOf(baseOf(i)).includes(formOf(i)):!isL(i)||NI(i)<S.count);
 const ids=g=>g==="L"?Array.from({length:S.count},(_,i)=>LI(i)):g==="N"?Array.from({length:10},(_,i)=>100+i):Array.from({length:PUN.length},(_,i)=>200+i);
 const order=()=>[...ids("L"),...ids("N"),...ids("P")];
@@ -532,7 +534,7 @@ function pathD(k){const p=k.p;let d="M"+p[0]+" "+p[1];if(p.length===2)return d+"
 function svgS(s,trim){let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg class="g" viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
 const svg=(i,trim)=>svgS(strokes(i),trim);
 const sayOf=i=>S.say[i]||(isL(i)?(real(i)?lch(i):""):free(i)?"":ch(i));
-const wordSay=w=>w.map(t=>t===" "?" ":sayOf(t)).join(AJ()?"-":"").replace(/-? -?/g," ").trim();
+const wordSay=w=>w.map(t=>t===" "?" ":sayOf(t)).join(FJ()?"-":"").replace(/-? -?/g," ").trim();
 /* ---------- joining ---------- */
 const JY=715;
 function boxW(s){const b=bbox(s);return b||[400,600]}
@@ -570,7 +572,7 @@ function draw(){
  const x=cv.getContext("2d"),W=cv.width,k=W/1000;if(!W)return;
  x.clearRect(0,0,W,W);
  const ink=getComputedStyle(cv).color;
- if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+(/[\u0600-\u06ff]/.test(guideText(S.cur))?"px 'Geeza Pro','Noto Sans Arabic',system-ui,sans-serif":"px Nunito,'Noto Sans',system-ui,sans-serif");x.textAlign="center";x.textBaseline="alphabetic";x.fillText(guideText(S.cur),500*k,750*k);x.textAlign="start"}
+ if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+(/[\u0600-\u07ff]/.test(guideText(S.cur))?"px 'Geeza Pro','Noto Sans Arabic','Noto Sans NKo',system-ui,sans-serif":"px Nunito,'Noto Sans',system-ui,sans-serif");x.textAlign="center";x.textBaseline="alphabetic";x.fillText(guideText(S.cur),500*k,750*k);x.textAlign="start"}
  if(isF(S.cur)){const f=formOf(S.cur),al=JA.includes(ch(S.cur));x.strokeStyle="#ff5a3c";x.lineWidth=10*k;x.lineCap="round";const sides=al?(f===3?[1]:[]):f===1?[-1]:f===2?[-1,1]:[1];for(const s of sides){x.beginPath();x.moveTo((s<0?8:992)*k,JY*k);x.lineTo((s<0?70:930)*k,JY*k);x.stroke()}}
  const G=[[200,"top",0],[475,"middle",1],[750,"bottom line",0],[900,"tails",1]];
  x.font=Math.round(22*k)+"px Nunito,sans-serif";
@@ -669,7 +671,7 @@ function grid(){
  $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+(S.say[i]?" say":"")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===baseOf(S.cur))+'">'+slotHTML(i)+"</button>").join("");
  for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.g===G);
  $("mixbtn").hidden=!!S.script;wipeBtns();$("grid").dir=G==="L"?dirOf():"ltr";$("lrow").hidden=G!=="L";$("scr").hidden=G!=="L";scr();$("guide").setAttribute("aria-pressed",S.guide);
- $("ghint").textContent=G==="L"&&SC()?(AJ()?"Write each letter in your own handwriting. An orange dot means it still needs its joined shape.":"Write each letter in your own handwriting. The faint letter in the box is your guide."):HINT[G];$("add").disabled=S.count>=maxL();$("rem").disabled=S.count<=1;
+ $("ghint").textContent=G==="L"&&SC()?(FJ()?"Write each letter in your own handwriting. An orange dot means it still needs its joined shape.":"Write each letter in your own handwriting. The faint letter in the box is your guide."):HINT[G];$("add").disabled=S.count>=maxL();$("rem").disabled=S.count<=1;
 }
 function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i));b.classList.toggle("say",!!S.say[i])}
 $("say").oninput=()=>{const v=$("say").value.slice(0,30);const i=baseOf(S.cur);if(v.trim())S.say[i]=v;else delete S.say[i];S.mt=Date.now();saveLocal();queue("meta");slot(i)};
@@ -901,14 +903,15 @@ async function buildFont(){
  const subs=[],ligs=[],at={};
  if(AJ()){gl.forEach((x,n)=>{if(x.unicode)at[x.unicode]=n});
   const put=(name,o,uni)=>{const P=new ot.Path();for(const k of o.s)strokeOutline(P,k,-o.x0);const d={name,advanceWidth:Math.round(o.w),path:P};if(uni){d.unicode=uni;d.unicodes=[uni]}return gl.push(new ot.Glyph(d))-1};
-  put("tatweel",{s:[{w:S.pen,p:[0,JY,200,JY]}],x0:0,w:200},0x640);const made={};
+  put("tatweel",{s:[{w:S.pen,p:[0,JY,200,JY]}],x0:0,w:200},S.script==="nk"?0x7fa:0x640);const made={};
   for(const i of ids("L")){const t=jt(i);if(!t||!drawn(i))continue;const b=at[ch(i).codePointAt(0)];
    for(const [tag,l,q] of t==="D"?[["init",1,0],["medi",1,1],["fina",0,1]]:[["fina",0,1]]){const n=put("letter"+(i+1)+"."+tag,shape(pick(i,!!l,!!q),!!l,!!q));subs.push([tag,b,n]);made[tag+i]=n}}
   const lam=ids("L").find(i=>ch(i)==="ل");
   if(lam!==undefined&&drawn(lam))for(const i of ids("L"))if(jt(i)&&JA.includes(ch(i))&&drawn(i)&&drawn(fidOf(i,1))){const id=fidOf(i,1);ligs.push([[made["init"+lam],made["fina"+i]],put("lam"+(i+1),shape(id,false,false))],[[made["medi"+lam],made["fina"+i]],put("lam"+(i+1)+".fina",shape(id,false,true))])}}
  const fam=fname("")||"My alphabet",font=new ot.Font({familyName:fam,styleName:"Regular",unitsPerEm:1000,ascender:800,descender:-250,glyphs:gl});
- for(const [tag,sub,by] of subs)font.substitution.addSingle(tag,{sub,by},"arab","dflt");
- for(const [sub,by] of ligs)font.substitution.addLigature("rlig",{sub,by},"arab","dflt");
+ subs.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+ for(const [tag,sub,by] of subs)font.substitution.addSingle(tag,{sub,by},S.script==="nk"?"nko ":"arab","dflt");
+ for(const [sub,by] of ligs)font.substitution.addLigature("rlig",{sub,by},S.script==="nk"?"nko ":"arab","dflt");
  return {buf:font.toArrayBuffer(),fam};
 }
 async function fontBtn(install){
