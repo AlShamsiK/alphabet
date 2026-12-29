@@ -455,6 +455,7 @@ const SPLIT=s=>s.split(" ");
 const SCRIPTS={
  en:{n:"English",c:[..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"],s:[]},
  ar:{n:"Arabic",label:"العربية",rtl:true,c:[..."ابتثجحخدذرزسشصضطظعغفقكلمنهويءآأإؤئةى"],s:SPLIT("alif baa taa thaa jeem haa khaa daal thaal raa zay seen sheen saad daad taa thaa ain ghain faa qaaf kaaf laam meem noon haa waw yaa hamza alif-madda alif-hamza alif-hamza-below waw-hamza yaa-hamza taa-marbuta alif-maqsura")},
+ sd:{n:"Sindhi",label:"سنڌي",rtl:true,c:[..."ابٻڀتٿٽٺثپجڄڃچڇحخدڌڏڊڍذرڙزسشصضطظعغفڦقڪکگڳڱلمنڻوهھءيآئ۽۾"],s:SPLIT("a b bb bh t th T Th s p j jj ny ch chh h kh d dh dd D Dh z r R z s sh s z t z ain gh f ph q k k'h g gg ng l m n N w h h hamza y aa hamza-y ain mein")},
  zh:{n:"Chinese",label:"中文",c:[..."一二三四五六七八九十人大小中上下日月山水火木土金口手目心天子女男我你他好爱家学生国王门马鸟鱼花雨风云白红车书米田力爸妈猫"],s:SPLIT("yī èr sān sì wǔ liù qī bā jiǔ shí rén dà xiǎo zhōng shàng xià rì yuè shān shuǐ huǒ mù tǔ jīn kǒu shǒu mù xīn tiān zǐ nǚ nán wǒ nǐ tā hǎo ài jiā xué shēng guó wáng mén mǎ niǎo yú huā yǔ fēng yún bái hóng chē shū mǐ tián lì bà mā māo")},
  ja:{n:"Japanese",label:"日本語",c:[..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"],s:(r=>r.concat(r))(SPLIT("a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n"))},
  ru:{n:"Russian",label:"Русский",c:[..."абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"],s:(r=>r.concat(r))(SPLIT("a b v g d ye yo zh z ee y k l m n o p r s t oo f kh ts ch sh shch hard-sign ih soft-sign eh yoo ya"))},
@@ -462,15 +463,16 @@ const SCRIPTS={
  ko:{n:"Korean",label:"한국어",c:[..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ"],s:SPLIT("g n d r m b s ng j ch k t p h kk tt pp ss jj a ya eo yeo o yo u yu eu i ae yae e ye wa wae oe wo we wi ui")},
  hi:{n:"Hindi",label:"हिन्दी",c:[..."अआइईउऊऋएऐओऔकखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह"],s:SPLIT("a aa i ee u oo ri e ai o au ka kha ga gha nga cha chha ja jha nya Ta Tha Da Dha Na ta tha da dha na pa pha ba bha ma ya ra la va sha Sha sa ha")},
  te:{n:"Telugu",label:"తెలుగు",c:[..."అఆఇఈఉఊఋౠఎఏఐఒఓఔకఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహళఱ"],s:SPLIT("a aa i ii u uu ru ruu e ee ai o oo au ka kha ga gha nga cha chha ja jha nya Ta Tha Da Dha Na ta tha da dha na pa pha ba bha ma ya ra la va sha Sha sa ha La rra")}};
+const AJ=()=>S.script==="ar"||S.script==="sd";
 const SC=()=>S.script&&SCRIPTS[S.script];
 const extra=s=>[...LET].filter(c=>!s.c.includes(c));
 function lch(i){const s=SC();i=NI(i);if(!s)return LET[i];return i<s.c.length?s.c[i]:extra(s)[i-s.c.length]}
 const maxL=()=>{const s=SC();return s?Math.min(99,s.c.length+extra(s).length):OWN};
 const real=i=>{const s=SC();return !!s&&isL(i)&&i<s.c.length};
 const ch=i=>isF(i)?lch(baseOf(i)):isL(i)?lch(i):i<200?NUM[i-100]:PUN[i-200];
-const JR="ادذرزوآأإؤةى",JA="اآأإ",J4="عغه";
+const JR="ادذرزوآأإؤةىڌڏڊڍڙ",JA="اآأإ",J4="عغهھ";
 /* how an Arabic letter joins: D both sides, R only to the letter before it, "" never */
-const jt=i=>S.script!=="ar"||!isL(i)||!real(i)||lch(i)==="ء"?"":JR.includes(lch(i))?"R":"D";
+const jt=i=>!AJ()||!isL(i)||!real(i)||"ء۽۾".includes(lch(i))?"":JR.includes(lch(i))?"R":"D";
 const formsOf=i=>{const t=jt(i);return !t?[]:t==="D"?[1,2,3]:JA.includes(lch(i))?[3,1]:[3]};
 const needOf=i=>{const t=jt(i),c=t&&lch(i);return t==="D"?(J4.includes(c)?[1,2,3]:[1]):c==="ا"?[1]:[]};
 const live=i=>isId(i)&&(isF(i)?baseOf(i)<S.count&&formsOf(baseOf(i)).includes(formOf(i)):!isL(i)||NI(i)<S.count);
@@ -530,7 +532,7 @@ function pathD(k){const p=k.p;let d="M"+p[0]+" "+p[1];if(p.length===2)return d+"
 function svgS(s,trim){let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg class="g" viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
 const svg=(i,trim)=>svgS(strokes(i),trim);
 const sayOf=i=>S.say[i]||(isL(i)?(real(i)?lch(i):""):free(i)?"":ch(i));
-const wordSay=w=>w.map(t=>t===" "?" ":sayOf(t)).join(S.script==="ar"?"-":"").replace(/-? -?/g," ").trim();
+const wordSay=w=>w.map(t=>t===" "?" ":sayOf(t)).join(AJ()?"-":"").replace(/-? -?/g," ").trim();
 /* ---------- joining ---------- */
 const JY=715;
 function boxW(s){const b=bbox(s);return b||[400,600]}
@@ -554,7 +556,7 @@ function runOf(a){
  return{s,x0:0,w:Math.max(1,Math.round(w)),ids:a}}
 /* text as drawable pieces: single letters, or whole words when letters join */
 function units(a){const o=[];let run=[];const done=()=>{if(run.length)o.push({...runOf(run),ids:run});run=[]};
- for(const t of a){if(t===" "||t==="\n"){done();o.push({t});continue}if(!live(t)||!drawn(t))continue;if(S.script==="ar")run.push(t);else{const s=strokes(t),b=boxW(s);o.push({s,x0:b[0]-40,w:b[1]-b[0]+80,ids:[t]})}}
+ for(const t of a){if(t===" "||t==="\n"){done();o.push({t});continue}if(!live(t)||!drawn(t))continue;if(AJ())run.push(t);else{const s=strokes(t),b=boxW(s);o.push({s,x0:b[0]-40,w:b[1]-b[0]+80,ids:[t]})}}
  done();return o}
 const inkHTML=(a,snd)=>units(a).map(u=>u.t===" "?'<span class="sp"></span>':u.t==="\n"?'<span class="br"></span>':'<span class="ch"><svg class="g" viewBox="'+u.x0+" 120 "+u.w+' 830" aria-hidden="true">'+u.s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"+(snd?"<span>"+u.ids.map(t=>"<em>"+(esc(sayOf(t))||"?")+"</em>").join("")+"</span>":"")+"</span>").join("");
 const dirOf=()=>SC()&&SC().rtl?"rtl":"ltr";
@@ -667,7 +669,7 @@ function grid(){
  $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+(S.say[i]?" say":"")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===baseOf(S.cur))+'">'+slotHTML(i)+"</button>").join("");
  for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.g===G);
  $("mixbtn").hidden=!!S.script;wipeBtns();$("grid").dir=G==="L"?dirOf():"ltr";$("lrow").hidden=G!=="L";$("scr").hidden=G!=="L";scr();$("guide").setAttribute("aria-pressed",S.guide);
- $("ghint").textContent=G==="L"&&SC()?(S.script==="ar"?"Write each letter in your own handwriting. An orange dot means it still needs its joined shape.":"Write each letter in your own handwriting. The faint letter in the box is your guide."):HINT[G];$("add").disabled=S.count>=maxL();$("rem").disabled=S.count<=1;
+ $("ghint").textContent=G==="L"&&SC()?(AJ()?"Write each letter in your own handwriting. An orange dot means it still needs its joined shape.":"Write each letter in your own handwriting. The faint letter in the box is your guide."):HINT[G];$("add").disabled=S.count>=maxL();$("rem").disabled=S.count<=1;
 }
 function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i));b.classList.toggle("say",!!S.say[i])}
 $("say").oninput=()=>{const v=$("say").value.slice(0,30);const i=baseOf(S.cur);if(v.trim())S.say[i]=v;else delete S.say[i];S.mt=Date.now();saveLocal();queue("meta");slot(i)};
@@ -897,7 +899,7 @@ async function buildFont(){
  const ot=await loadOT(),gl=[new ot.Glyph({name:".notdef",advanceWidth:500,path:new ot.Path()}),new ot.Glyph({name:"space",unicode:32,unicodes:[32],advanceWidth:320,path:new ot.Path()})];
  for(const i of order()){if(!drawn(i))continue;const s=strokes(i),b=bbox(s),ox=60-b[0],P=new ot.Path();for(const k of s)strokeOutline(P,k,ox);if(!ch(i))continue;const c=ch(i).codePointAt(0);gl.push(new ot.Glyph({name:isL(i)?"letter"+(NI(i)+1):i<200?"number"+(i-100):"symbol"+(i-199),unicode:c,unicodes:[c],advanceWidth:Math.round(b[1]-b[0]+120),path:P}))}
  const subs=[],ligs=[],at={};
- if(S.script==="ar"){gl.forEach((x,n)=>{if(x.unicode)at[x.unicode]=n});
+ if(AJ()){gl.forEach((x,n)=>{if(x.unicode)at[x.unicode]=n});
   const put=(name,o,uni)=>{const P=new ot.Path();for(const k of o.s)strokeOutline(P,k,-o.x0);const d={name,advanceWidth:Math.round(o.w),path:P};if(uni){d.unicode=uni;d.unicodes=[uni]}return gl.push(new ot.Glyph(d))-1};
   put("tatweel",{s:[{w:S.pen,p:[0,JY,200,JY]}],x0:0,w:200},0x640);const made={};
   for(const i of ids("L")){const t=jt(i);if(!t||!drawn(i))continue;const b=at[ch(i).codePointAt(0)];
@@ -936,7 +938,7 @@ let picBlob=null;
 $("pic").onclick=()=>{
  if(!S.text.some(t=>Number.isInteger(t)&&live(t)&&drawn(t)))return;
  const W=1400,pad=60,h=120,sc=h/830,lineH=h*1.3,maxW=W-pad*2,lines=[[]];let x=0;
- for(const u of units(S.text)){if(u.t==="\n"){lines.push([]);x=0;continue}const w=u.t?h*.4:Math.min(u.w*sc,maxW)+(S.script==="ar"?0:4),z=u.t?1:Math.min(1,maxW/(u.w*sc));
+ for(const u of units(S.text)){if(u.t==="\n"){lines.push([]);x=0;continue}const w=u.t?h*.4:Math.min(u.w*sc,maxW)+(AJ()?0:4),z=u.t?1:Math.min(1,maxW/(u.w*sc));
   if(x+w>maxW&&lines[lines.length-1].length){lines.push([]);x=0}lines[lines.length-1].push({u,x,w,z});x+=w}
  const c=document.createElement("canvas");c.width=W;c.height=Math.round(pad*2+lines.length*lineH);const g2=c.getContext("2d");
  g2.fillStyle="#ffffff";g2.fillRect(0,0,c.width,c.height);g2.strokeStyle="#141833";g2.lineCap="round";g2.lineJoin="round";
