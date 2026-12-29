@@ -159,7 +159,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
    </div></div>
   </div>
   <div>
-   <div class="row sp"><div class="seg" id="seg" role="tablist"><button data-g="L">Letters<span></span></button><button data-g="N">Numbers<span></span></button><button data-g="P">Symbols<span></span></button></div><div class="row" id="lrow"><button id="add">+ Add letter</button><button id="rem">Remove last</button></div></div>
+   <div class="row sp"><div class="seg" id="seg" role="tablist"><button data-g="L">Letters<span></span></button><button data-g="N">Numbers<span></span></button><button data-g="P">Symbols<span></span></button></div><div class="row" id="lrow"><button id="add">+ Add letter</button><button id="rem">Remove last</button><button id="mixbtn">Pick letters</button></div></div>
    <div class="scr" id="scr"></div>
    <p class="hint" id="ghint"></p>
    <div id="grid"></div>
@@ -403,6 +403,22 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(max-width:699px){.keys2{position:sticky;bottom:0;background:var(--bg);padding:6px 0;z-index:2;grid-template-columns:1.3fr 1fr 1fr 1fr}.keys2 button{padding:0 4px;font-size:14px;line-height:1.15}}
 </style>
 
+<style>
+#mix{position:fixed;inset:0;background:rgba(8,10,25,.7);display:grid;place-items:center;padding:14px;z-index:9}
+#mix .box{background:var(--bg);border:0;border-radius:22px;padding:18px;max-width:900px;width:100%;height:min(760px,92vh);height:min(760px,92dvh);display:flex;flex-direction:column;gap:12px}
+#mixtabs{margin:0;flex:none}
+#mixgrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));grid-auto-rows:74px;gap:8px;align-content:start;padding:3px}
+#mixgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;background:var(--paper);font-size:28px;font-weight:600;line-height:1.35}
+#mixgrid small{font-size:12px;color:var(--coral);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mixgrid button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}#mixgrid button[aria-pressed=true] small{color:#fff}
+#mix .msg{margin:0;flex:none}
+</style>
+<div id="mix" role="dialog" aria-modal="true" aria-label="Pick letters from other languages" hidden><div class="box">
+ <div class="row sp"><h3 style="font-size:23px">Pick letters</h3><button id="mixdone" class="go">Done</button></div>
+ <div class="scr" id="mixtabs"></div>
+ <div id="mixgrid"></div>
+ <p class="msg" id="mixmsg" role="status"></p>
+</div></div>
 <script>
 {
 const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿ";
@@ -410,7 +426,7 @@ const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
 const PENS=[28,48,72],LK="alpha-maker-langs",LIST="alpha-maker-list",MAXLANG=40;
 const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
-const blank=l=>({name:l>=100?"New language":l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,smooth:true,g:{},say:{},words:[],flag:null,script:null,friend:false,text:[],mt:0});
+const blank=l=>({name:l>=100?"New language":l?"Language "+(l+1):"My alphabet",count:65,pen:48,cur:0,guide:true,smooth:true,g:{},say:{},src:{},words:[],flag:null,script:null,friend:false,text:[],mt:0});
 let L=0,list=[0],bt=0,view="home";
 const $=id=>document.getElementById(id);
 const S=blank(0);
@@ -450,7 +466,7 @@ const order=()=>[...ids("L"),...ids("N"),...ids("P")];
 const free=i=>i>=200+NAMED&&i<300;
 const walk=()=>order().flatMap(i=>[i,...needOf(i).map(f=>fidOf(i,f))]);
 const FNAME=i=>{const f=formOf(i),a=JA.includes(ch(i));return ["alone",a?"after ل":"start","middle","end"][f]};
-const label=i=>i>=300?"Letter "+ch(i)+", "+FNAME(i):i<100?"Letter "+(real(i)?lch(i):i+1):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
+const label=i=>i>=300?"Letter "+ch(i)+", "+FNAME(i):i<100?"Letter "+(real(i)?lch(i):i+1+(lent(i)?" ("+lent(i)+")":"")):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
 const FSH={rect:"M0 0H300V200H0Z",square:"M50 0H250V200H50Z",pennant:"M0 0L300 100L0 200Z",swallow:"M0 0H300L225 100L300 200H0Z",peaks:"M0 0L250 95H95L250 200H0Z",round:"M150 0A100 100 0 1 1 150 200A100 100 0 1 1 150 0Z"};
 const FSN={rect:"Rectangle",square:"Square",pennant:"Pennant",swallow:"Swallowtail",peaks:"Two peaks",round:"Round"};
@@ -464,6 +480,10 @@ function flagInner(f,sel){const id="fc"+(fid++),o=FSH[f.shape],it=f.items[sel];
 const flagSVG=(f,attrs)=>'<svg viewBox="0 0 300 200" '+attrs+'>'+flagInner(f,-1)+"</svg>";
 function cleanFlag(f){if(!f||typeof f!=="object"||!FSH[f.shape])return null;const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#ffffff";return{shape:f.shape,bg:hex(f.bg),items:(Array.isArray(f.items)?f.items:[]).filter(it=>it&&SHP[it.t]).slice(0,60).map(it=>({t:it.t,x:clamp(num(it.x,150),-200,500),y:clamp(num(it.y,100),-200,400),w:clamp(num(it.w,80),5,500),h:clamp(num(it.h,80),5,500),r:clamp(num(it.r,0),-180,180),c:hex(it.c)}))}}
 function cleanSay(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k,v=o[k];if(isId(i)&&typeof v==="string"&&v.trim())s[i]=v.slice(0,30)}return s}
+const ALLC=new Set(Object.values(SCRIPTS).flatMap(s=>s.c));
+function cleanSrc(o){const s={};if(o&&typeof o==="object")for(const k in o){const i=+k;if(isId(i)&&i<100&&ALLC.has(o[k]))s[i]=o[k]}return s}
+/* a letter borrowed from another language, in a language he makes himself */
+const lent=i=>S.script||i>=100?"":S.src[i]||"";
 function cleanWords(a){return(Array.isArray(a)?a:[]).filter(x=>x&&Array.isArray(x.w)&&typeof x.m==="string"&&x.m.trim()).map(x=>({w:x.w.filter(t=>t===" "||(isId(t)&&t<300)).slice(0,40),m:x.m.trim().slice(0,60)})).filter(x=>x.w.length).slice(0,1000)}
 function load(o){
  if(!o||typeof o!=="object")return false;
@@ -475,7 +495,7 @@ function load(o){
  S.g={};const g=o.g||o.glyphs||{};
  for(const k in g){const i=+k;if(isId(i)){const v=g[k];const s=clean(Array.isArray(v)?v:v&&v.s);if(s.length)S.g[i]={s,t:num(v.t,Date.now())}}}
  if(Array.isArray(o.text))S.text=o.text.filter(t=>t===" "||t==="\n"||(isId(t)&&t<300)).slice(0,2000);
- S.say=cleanSay(o.say);S.flag=cleanFlag(o.flag);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
+ S.say=cleanSay(o.say);S.src=cleanSrc(o.src);S.flag=cleanFlag(o.flag);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
  return true;
 }
 const readRaw=l=>{try{return JSON.parse(localStorage.getItem(key(l))||"null")}catch(e){return null}};
@@ -535,7 +555,7 @@ function draw(){
  const x=cv.getContext("2d"),W=cv.width,k=W/1000;if(!W)return;
  x.clearRect(0,0,W,W);
  const ink=getComputedStyle(cv).color;
- if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+(S.script==="ar"&&S.cur<700&&S.cur>=300||real(S.cur)&&S.script==="ar"?"px 'Geeza Pro','Noto Sans Arabic',system-ui,sans-serif":"px Nunito,'Noto Sans',system-ui,sans-serif");x.textAlign="center";x.textBaseline="alphabetic";x.fillText(guideText(S.cur),500*k,750*k);x.textAlign="start"}
+ if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+(/[\u0600-\u06ff]/.test(guideText(S.cur))?"px 'Geeza Pro','Noto Sans Arabic',system-ui,sans-serif":"px Nunito,'Noto Sans',system-ui,sans-serif");x.textAlign="center";x.textBaseline="alphabetic";x.fillText(guideText(S.cur),500*k,750*k);x.textAlign="start"}
  if(S.cur>=300){const f=formOf(S.cur),al=JA.includes(ch(S.cur));x.strokeStyle="#ff5a3c";x.lineWidth=10*k;x.lineCap="round";const sides=al?(f===3?[1]:[]):f===1?[-1]:f===2?[-1,1]:[1];for(const s of sides){x.beginPath();x.moveTo((s<0?8:992)*k,JY*k);x.lineTo((s<0?70:930)*k,JY*k);x.stroke()}}
  const G=[[200,"top",0],[475,"middle",1],[750,"bottom line",0],[900,"tails",1]];
  x.font=Math.round(22*k)+"px Nunito,sans-serif";
@@ -594,9 +614,9 @@ function btns(){const h=hist(S.cur),o=walk(),n=at(o);$("undo").disabled=!h.u.len
 $("pens").innerHTML=PENS.map((w,n)=>'<button class="pen" data-w="'+w+'" aria-label="'+["Thin","Medium","Thick"][n]+' pen"><i style="width:'+(6+n*5)+'px;height:'+(6+n*5)+'px"></i></button>').join("");
 function pens(){for(const b of document.querySelectorAll("#pens .pen"))b.setAttribute("aria-pressed",+b.dataset.w===S.pen);$("smooth").setAttribute("aria-pressed",S.smooth)}
 $("pens").onclick=e=>{const b=e.target.closest(".pen");if(!b)return;S.pen=+b.dataset.w;pens();saveLocal()};
-const hasGuide=i=>i>=300?true:i<100?real(i):!free(i);
+const hasGuide=i=>i>=300?true:i<100?real(i)||!!lent(i):!free(i);
 const TT="\u0640";
-function guideText(i){const c=ch(i),f=formOf(i);return !f?c:JA.includes(c)&&f===1?"ل"+c:f===1?c+TT:f===2?TT+c+TT:TT+c}
+function guideText(i){if(lent(i))return lent(i);const c=ch(i),f=formOf(i);return !f?c:JA.includes(c)&&f===1?"ل"+c:f===1?c+TT:f===2?TT+c+TT:TT+c}
 function chip(i,f){const c=lch(i);return !f?c:JA.includes(c)&&f===1?"ل"+c:f===1?c+TT:f===2?TT+c+TT:TT+c}
 function forms(){const i=baseOf(S.cur),fs=formsOf(i),box=$("forms");box.hidden=$("fhint").hidden=!fs.length;if(!fs.length)return;const need=needOf(i),f=formOf(S.cur);
  box.innerHTML=[0,...fs].map(x=>{const id=fidOf(i,x);return '<button data-i="'+id+'" aria-pressed="'+(id===S.cur)+'" class="'+(drawn(id)?"ok":x&&need.includes(x)?"todo":"")+'"><bdi>'+esc(chip(i,x))+"</bdi>"+esc(FNAME(id))+"</button>"}).join("");
@@ -626,14 +646,14 @@ $("scr").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.d
  if(s){S.count=s.c.length;if(/^(Language \d+|My alphabet|New language)$/.test(S.name)||Object.values(SCRIPTS).some(x=>x.n===S.name))S.name=s.n}else S.count=Math.min(S.count,maxL());
  S.text=S.text.filter(t=>!Number.isInteger(t)||live(t));
  S.mt=Date.now();saveLocal();queue("meta");all()};
-const HINT={L:"Tap a box to draw that letter. Draw anything you like: there are no rules.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
-function slotTag(i){return i<100?(real(i)?esc(lch(i)):""):free(i)?"":esc(ch(i))}
+const HINT={L:"Tap a box to draw that letter. Draw anything you like, or pick letters from other languages to start from.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
+function slotTag(i){return i<100?esc(real(i)?lch(i):lent(i)):free(i)?"":esc(ch(i))}
 function slotHTML(i){const w=S.say[i];return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")+(w?"<i>"+esc(w)+"</i>":"")+(drawn(i)&&needOf(i).some(f=>!drawn(fidOf(i,f)))?"<u></u>":"")}
 function grid(){
  const G=grpOf(S.cur);shownGrp=G;
  $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+(S.say[i]?" say":"")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===baseOf(S.cur))+'">'+slotHTML(i)+"</button>").join("");
  for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.g===G);
- $("grid").dir=G==="L"?dirOf():"ltr";$("lrow").hidden=G!=="L";$("scr").hidden=G!=="L";scr();$("guide").setAttribute("aria-pressed",S.guide);
+ $("mixbtn").hidden=!!S.script;$("grid").dir=G==="L"?dirOf():"ltr";$("lrow").hidden=G!=="L";$("scr").hidden=G!=="L";scr();$("guide").setAttribute("aria-pressed",S.guide);
  $("ghint").textContent=G==="L"&&SC()?(S.script==="ar"?"Write each letter in your own handwriting. An orange dot means it still needs its joined shape.":"Write each letter in your own handwriting. The faint letter in the box is your guide."):HINT[G];$("add").disabled=S.count>=maxL();$("rem").disabled=S.count<=1;
 }
 function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i));b.classList.toggle("say",!!S.say[i])}
@@ -648,11 +668,30 @@ $("rem").onclick=()=>{
  if(S.count<=1)return;const last=S.count-1;
  if(drawn(last)&&Date.now()-remArm>4000){remArm=Date.now();$("rem").textContent="Tap again to remove";setTimeout(()=>{$("rem").textContent="Remove last"},4000);return}
  remArm=0;$("rem").textContent="Remove last";
- for(const i of [last,...[1,2,3].map(f=>fidOf(last,f))])if(S.g[i]){delete S.g[i];queue(String(i))}delete S.say[last];S.words=S.words.filter(x=>!x.w.includes(last));
+ for(const i of [last,...[1,2,3].map(f=>fidOf(last,f))])if(S.g[i]){delete S.g[i];queue(String(i))}delete S.say[last];delete S.src[last];S.words=S.words.filter(x=>!x.w.includes(last));
  S.count--;S.mt=Date.now();S.text=S.text.filter(t=>!(Number.isInteger(t)&&t<100&&t>=S.count));
  queue("meta");grid();prog();go(Math.min(S.cur,S.count-1));
 };
 $("name").oninput=()=>{S.name=$("name").value.slice(0,40);S.mt=Date.now();saveLocal();queue("meta");$("fname").textContent=S.name};
+
+/* ---------- pick letters from other languages ---------- */
+let mixK="en",mixNew=[];
+const sndOf=(k,c)=>{const s=SCRIPTS[k];return s.s[s.c.indexOf(c)]||c.toLowerCase()};
+const slotOf=c=>ids("L").find(i=>S.src[i]===c);
+function drawMix(){const s=SCRIPTS[mixK];$("mixtabs").innerHTML=Object.keys(SCRIPTS).map(k=>'<button data-k="'+k+'" aria-label="'+SCRIPTS[k].n+'" aria-pressed="'+(k===mixK)+'">'+esc(SCRIPTS[k].label||SCRIPTS[k].n)+"</button>").join("");
+ $("mixgrid").dir=s.rtl?"rtl":"ltr";$("mixgrid").innerHTML=s.c.map(c=>'<button data-c="'+esc(c)+'" aria-pressed="'+(slotOf(c)!==undefined)+'">'+esc(c)+"<small>"+esc(sndOf(mixK,c))+"</small></button>").join("")}
+$("mixbtn").onclick=()=>{mixNew=[];$("mixmsg").textContent="Tap the letters you want. Mix as many languages as you like.";$("mix").hidden=false;drawMix();$("mixgrid").scrollTop=0};
+$("mixtabs").onclick=e=>{const b=e.target.closest("button");if(b){mixK=b.dataset.k;drawMix();$("mixgrid").scrollTop=0}};
+$("mixgrid").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=b.dataset.c,snd=sndOf(mixK,c),m=$("mixmsg");let i=slotOf(c);
+ if(i!==undefined){if(drawn(i)){m.textContent="You've already drawn "+c+" in box "+(i+1)+". Clear that drawing first to take it out.";return}
+  delete S.src[i];if(S.say[i]===snd)delete S.say[i];mixNew=mixNew.filter(x=>x!==i);m.textContent=c+" taken out."}
+ else{const open=x=>!drawn(x)&&!S.src[x]&&!S.say[x],l=ids("L"),cur=l.includes(S.cur)?S.cur:0;i=l.find(x=>x>=cur&&open(x));if(i===undefined)i=l.find(open);
+  if(i===undefined){if(S.count>=maxL()){m.textContent="All the boxes are full.";return}i=S.count++}
+  S.src[i]=c;S.say[i]=snd;mixNew.push(i);m.textContent=c+" is in box "+(i+1)+"."}
+ S.mt=Date.now();saveLocal();queue("meta");b.setAttribute("aria-pressed",slotOf(c)!==undefined)};
+function mixClose(){$("mix").hidden=true;grid();prog();go(mixNew.length?Math.min(...mixNew):S.cur)}
+$("mixdone").onclick=mixClose;$("mix").onclick=e=>{if(e.target.id==="mix")mixClose()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("mix").hidden)mixClose()});
 
 /* ---------- tabs ---------- */
 function tab(v){if(v!==view)window.scrollTo(0,0);view=v;document.body.dataset.v=v;for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-selected",b.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;if(v==="write"){kb();out()}if(v==="save")$("bk").value=backup();if(v==="draw")size();if(v==="flag")renderFlag();if(v==="words")words();if(v==="play")play();if(v==="home")home()}
@@ -734,13 +773,13 @@ function syncDb(){if(!hasC)return;const my=++gen;
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
-  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(num(m.count,S.count)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);if(m.words)S.words=cleanWords(m.words);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
+  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(num(m.count,S.count)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.src)S.src=cleanSrc(m.src);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);if(m.words)S.words=cleanWords(m.words);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
   ready=true;setStatus("cloud");saveLocal();all();if(view==="home")home();flush();
  }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
 async function flush(){if(!db||!ready||busy)return;busy=true;const my=gen;try{while(Q.size&&my===gen){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,script:S.script,words:S.words,t:S.mt||Date.now()});
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,say:S.say,flag:S.flag,script:S.script,src:S.src,words:S.words,t:S.mt||Date.now()});
  else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
  if(my===gen)setStatus("cloud")}catch(e){if(my===gen)setStatus("local")}busy=false}
 async function cloudList(){try{const d=await claude.use("db");if(!d)return;const c=await d.collection("meta").get();let n=0;
@@ -749,7 +788,7 @@ async function cloudList(){try{const d=await claude.use("db");if(!d)return;const
  if(n){saveMeta();if(view==="home")home()}}catch(e){}}
 
 /* ---------- backup ---------- */
-function backup(){const g={};for(const i of Object.keys(S.g).map(Number))if(live(i)&&drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:6,script:S.script,name:S.name,count:S.count,g,say,words:S.words,flag:S.flag})}
+function backup(){const g={};for(const i of Object.keys(S.g).map(Number))if(live(i)&&drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:6,script:S.script,name:S.name,count:S.count,g,say,src:S.src,words:S.words,flag:S.flag})}
 const fname=ext=>(S.name.replace(/[^A-Za-z0-9 _-]/g,"").trim()||"My alphabet")+ext;
 const solo=!hasC;
 function plain(data,file){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -764,7 +803,7 @@ $("copy").onclick=async()=>{const t=backup();$("bk").value=t;try{await navigator
 $("json").onclick=()=>save(new Blob([backup()]),fname(" backup.json"),"bkmsg");
 const drawnIn=o=>o&&o.g?Object.keys(o.g).filter(k=>isId(+k)&&o.g[k]&&Array.isArray(o.g[k].s)&&o.g[k].s.length):[];
 const hasWork=o=>!!o&&(drawnIn(o).length>0||(Array.isArray(o.words)&&o.words.length>0)||!!o.flag);
-const sig=o=>JSON.stringify([o.name,o.script||null,drawnIn(o).map(k=>[k,o.g[k].s]),o.say||{},o.words||[],o.flag||null]);
+const sig=o=>JSON.stringify([o.name,o.script||null,drawnIn(o).map(k=>[k,o.g[k].s]),o.say||{},o.src||{},o.words||[],o.flag||null]);
 const newId=()=>{let i;do i=1000+Math.floor(Math.random()*1e9);while(list.includes(i));return i};
 let switching=false,trash=null;
 async function leave(){clearTimeout(ft);for(let n=0;n<60&&db&&(busy||Q.size);n++){if(!busy)flush();await new Promise(r=>setTimeout(r,50))}saveLocal();Q.clear();gen++;ready=false;db=null;mode="local"}
