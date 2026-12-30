@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Alphabet">
 <title>Alphabet maker</title>
 <meta name="claude:search" content="A drawing studio for inventing your own alphabet: draw each letter by hand with a finger or stylus, then type with your letters on an on-screen keyboard. Keep several languages, each with a flag, sounds and a word list, play a letter quiz, decode messages, and share a language as a file. The letters export as a font. Like a handwriting font maker or a conlang script designer.">
+<script>try{const t=localStorage.getItem("alpha-maker-theme");if(t)document.documentElement.dataset.skin=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +37,7 @@ header{background:var(--blue);color:#fff;padding:22px 0 0}
 .meta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-weight:700}
 #prog{background:#fff;color:var(--blue);border-radius:99px;padding:4px 12px}
 #status{opacity:.85;font-size:14px}
-.hometop{padding-bottom:24px}
+.hometop{padding-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:14px}
 .hometop h1{font-size:clamp(34px,6vw,52px)}
 .hometop p{margin:8px 0 0;font-size:18px}
 #homebtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;min-height:44px;margin-bottom:14px}
@@ -54,11 +55,11 @@ nav button{flex:none}
 </style>
 <header>
  <div class="wrap">
-  <div class="hometop"><h1>Alphabet maker</h1><p>Invent letters, words and secret messages.</p></div>
+  <div class="hometop"><div><h1>Alphabet maker</h1><p>Invent letters, words and secret messages.</p></div><button class="skin"><b></b><span></span></button></div>
   <button id="homebtn">‹ All languages</button>
   <div class="top">
    <div class="ttl"><button id="flagbtn" aria-label="Design this language's flag">+ Flag</button><input id="name" value="My alphabet" maxlength="40" aria-label="Name of your language"></div>
-   <div class="meta"><span id="prog">0 of 65 drawn</span><span id="status">Saved on this device</span></div>
+   <div class="meta"><button class="skin" aria-label="Change theme"><b></b></button><span id="prog">0 of 65 drawn</span><span id="status">Saved on this device</span></div>
   </div>
   <nav role="tablist">
    <button role="tab" data-v="draw" aria-selected="true">Draw</button>
@@ -163,8 +164,8 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
    </div></div>
   </div>
   <div>
-   <div class="row sp"><div class="seg" id="seg" role="tablist"><button data-g="L">Letters<span></span></button><button data-g="N">Numbers<span></span></button><button data-g="P">Symbols<span></span></button></div><div class="row" id="lrow"><button id="add">+ Add letter</button><button id="rem">Remove last</button><button id="mixbtn">Pick letters</button><button id="wipeL">Clear all letters</button><button id="unwipe" class="go" hidden>Undo clear</button></div></div>
-   <div class="scr" id="scr"></div>
+   <div class="row sp"><div class="seg" id="seg" role="tablist"><button data-g="L">Letters<span></span></button><button data-g="N">Numbers<span></span></button><button data-g="P">Symbols<span></span></button><button data-g="M">Marks</button></div><div class="row" id="lrow"><button id="add">+ Add letter</button><button id="rem">Remove last</button><button id="mixbtn">Pick letters</button><button class="trymk">Try marks</button><button id="wipeL">Clear all letters</button><button id="unwipe" class="go" hidden>Undo clear</button></div></div>
+   <div class="scr" id="scr"></div><div class="scr" id="mkrow" hidden></div>
    <p class="hint" id="ghint"></p>
    <div id="grid"></div>
   </div>
@@ -411,14 +412,21 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 
 <style>
-#mix{position:fixed;inset:0;background:rgba(8,10,25,.7);display:grid;place-items:center;padding:14px;z-index:9}
-#mix .box{background:var(--bg);border:0;border-radius:22px;padding:18px;max-width:900px;width:100%;height:min(760px,92vh);height:min(760px,92dvh);display:flex;flex-direction:column;gap:12px}
+#mix,#lab{position:fixed;inset:0;background:rgba(8,10,25,.7);display:grid;place-items:center;padding:14px;z-index:9}
+#mix .box,#lab .box{background:var(--bg);border:0;border-radius:22px;padding:18px;max-width:900px;width:100%;height:min(760px,92vh);height:min(760px,92dvh);display:flex;flex-direction:column;gap:12px}
 #mixtabs{margin:0;flex:none}
 #mixgrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));grid-auto-rows:74px;gap:8px;align-content:start;padding:3px}
 #mixgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;background:var(--paper);font-size:28px;font-weight:600;line-height:1.35}
 #mixgrid small{font-size:12px;color:var(--coral);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mixgrid button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}#mixgrid button[aria-pressed=true] small{color:#fff}
-#mix .msg{margin:0;flex:none}
+#mix .msg,#lab .msg{margin:0;flex:none}
+#labshow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:18px;padding:8px 14px;flex:none}
+#labshow>div{text-align:center}#labink{font-size:min(130px,17vh);justify-content:center}
+#labfam{margin:0;flex:none}#labkb{margin:0;flex:1;overflow-y:auto;align-content:start;padding:3px;grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+#labkb button{height:84px}#labkb button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}#labkb button[aria-pressed=true] i{color:#fff}
+.slot.empty svg{opacity:.5}
+.slot i,.kb i{direction:ltr}
+.scr button.go{background:var(--coral);border-color:var(--coral);color:#fff}
 </style>
 <style>
 #ask{position:fixed;inset:0;background:rgba(8,10,25,.7);display:grid;place-items:center;padding:18px;z-index:10}
@@ -430,12 +438,35 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <small id="askn"></small><h3 id="askt" style="font-size:25px;margin-top:4px"></h3><p id="askp"></p>
  <div class="row" id="askrow"><button id="askno">Keep my letters</button><button id="askyes" class="go"></button></div>
 </div></div>
+<div id="lab" role="dialog" aria-modal="true" aria-label="Try marks on your letters" hidden><div class="box">
+ <div class="row sp"><h3 style="font-size:23px">Try marks</h3><button id="labdone" class="go">Done</button></div>
+ <div id="labshow"><button id="labprev" aria-label="Previous letter">‹</button><div><div class="ink" id="labink"></div><strong id="labname"></strong></div><button id="labnext" aria-label="Next letter">›</button></div>
+ <div class="scr" id="labfam"></div>
+ <div class="kb" id="labkb"></div>
+ <div class="row sp"><p class="msg" id="labmsg" role="status"></p><div class="row"><button id="labclear">Clear marks</button><button id="labuse">Use in a message</button></div></div>
+</div></div>
 <div id="mix" role="dialog" aria-modal="true" aria-label="Pick letters from other languages" hidden><div class="box">
  <div class="row sp"><h3 style="font-size:23px">Pick letters</h3><button id="mixdone" class="go">Done</button></div>
  <div class="scr" id="mixtabs"></div>
  <div id="mixgrid"></div>
  <p class="msg" id="mixmsg" role="status"></p>
 </div></div>
+<style id="skins">
+.skin{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;flex:none}
+.skin b{width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#2b44e0 50%,#ff5a3c 50%)}
+.meta .skin{padding:0;width:44px;justify-content:center;order:3}
+header{background-size:cover;background-position:center}
+@media(min-width:700px) and (max-width:999px){.meta{flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end}#status{display:none}}
+:root[data-skin=space]{color-scheme:dark;--bg:#0c0924;--ink:#f3efff;--soft:#b9aee6;--card:#1b1444;--line:#3d3278;--blue:#6a3df0;--coral:#e23a8e;--paper:#130e35}
+:root[data-skin=space] .skin b{background:linear-gradient(135deg,#6a3df0 50%,#e23a8e 50%)}
+:root[data-skin=space] header{background-color:#1a0f55;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='60' cy='40' r='2'/%3E%3Ccircle cx='180' cy='150' r='1.6'/%3E%3Ccircle cx='330' cy='30' r='2.4'/%3E%3Ccircle cx='450' cy='190' r='1.8'/%3E%3Ccircle cx='560' cy='70' r='1.6'/%3E%3Ccircle cx='640' cy='170' r='2.4'/%3E%3Ccircle cx='720' cy='28' r='1.8'/%3E%3Ccircle cx='1010' cy='190' r='2'/%3E%3Ccircle cx='1140' cy='50' r='2.4'/%3E%3Ccircle cx='260' cy='95' r='1.4'/%3E%3C/g%3E%3Cg transform='rotate(-18 830 100)'%3E%3Ccircle cx='830' cy='100' r='46' fill='%23e23a8e'/%3E%3Cpath d='M786 88q44 16 88 0M784 108q46 16 92 0' stroke='%23ff8cc0' stroke-width='6' fill='none'/%3E%3Cellipse cx='830' cy='104' rx='82' ry='15' fill='none' stroke='%23ffd166' stroke-width='6'/%3E%3C/g%3E%3Ccircle cx='500' cy='120' r='16' fill='%236a3df0'/%3E%3C/svg%3E")}
+:root[data-skin=jungle]{color-scheme:light;--bg:#f4fae9;--ink:#13301d;--soft:#4c6a4e;--card:#dcefc9;--line:#afd095;--blue:#1b7a3b;--coral:#c94a12;--paper:#fffef6}
+:root[data-skin=jungle] .skin b{background:linear-gradient(135deg,#1b7a3b 50%,#ffb703 50%)}
+:root[data-skin=jungle] header{background-color:#125a2b;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='xMidYMid slice'%3E%3Ccircle cx='800' cy='112' r='62' fill='%23ffb703' opacity='.85'/%3E%3Cpath d='M0 220V150Q150 90 320 160T640 150T960 160T1200 130V220Z' fill='%231b7a3b'/%3E%3Cg fill='%232f9e4f'%3E%3Cpath d='M1200 0Q1040 10 990 110Q1100 100 1200 40Z'/%3E%3Cpath d='M1200 60Q1090 90 1070 180Q1150 160 1200 120Z'/%3E%3Cpath d='M560 0Q600 70 700 80Q680 10 620 0Z'/%3E%3Cpath d='M480 0Q500 60 470 100Q420 50 430 0Z'/%3E%3C/g%3E%3Cg stroke='%23125a2b' stroke-width='3' fill='none'%3E%3Cpath d='M1200 14Q1080 30 1000 104M1200 86Q1110 110 1076 174'/%3E%3C/g%3E%3C/svg%3E")}
+:root[data-skin=space] body:not([data-v=home]) header{background-image:linear-gradient(100deg,#1a0f55,#3a1a8c 60%,#7a2a8c)}
+:root[data-skin=jungle] body:not([data-v=home]) header{background-image:linear-gradient(100deg,#0f4d25,#1b7a3b 70%,#4c9a2e)}
+:root[data-skin=jungle] #wipeL{color:#a83208}
+</style>
 <script>
 {
 const LET="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàáâäãåæçèéêëìíîïñòóôöõøùúûüýÿāćčēėęīįłńœōßśšūžźżÀÁÂÄÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÖÕØÙÚÛÜÝŸĀĆČĒĖĘĪĮŁŃŒŌŚŠŪŽŹŻбвгдёжзийклмнпртуфхцчшщъыьэюяБГДЁЖЗИЙЛПУФЦЧШЩЪЫЬЭЮЯαβγδελπσφψω",OWN=200;
@@ -443,7 +474,7 @@ const NUM="0123456789",PUN=".,;:!?'\"-()&@#$%/+*=_<>[]\\^`{|}~",NAMED=21;
 const PN={".":"Full stop",",":"Comma",";":"Semicolon",":":"Colon","!":"Exclamation mark","?":"Question mark","'":"Apostrophe","\"":"Quote marks","-":"Dash","(":"Open bracket",")":"Close bracket","&":"And sign","@":"At sign","#":"Hash","$":"Dollar","%":"Percent","/":"Slash","+":"Plus","*":"Star","=":"Equals","_":"Underscore"};
 const PENS=[28,48,72],LK="alpha-maker-langs",LIST="alpha-maker-list",MAXLANG=40;
 const key=l=>l?"alpha-maker-v1-L"+(l+1):"alpha-maker-v1";
-const blank=l=>({name:l>=100?"New language":l?"Language "+(l+1):"My alphabet",count:OWN,big:true,pen:48,cur:0,guide:true,smooth:true,g:{},say:{},src:{},words:[],flag:null,script:null,friend:false,text:[],mt:0});
+const blank=l=>({name:l>=100?"New language":l?"Language "+(l+1):"My alphabet",count:OWN,big:true,pen:48,cur:0,guide:true,smooth:true,g:{},say:{},src:{},mk:null,words:[],flag:null,script:null,friend:false,text:[],mt:0});
 let L=0,list=[0],bt=0,view="home";
 const $=id=>document.getElementById(id);
 const S=blank(0);
@@ -453,11 +484,17 @@ const num=(v,d)=>{v=Number(v);return isFinite(v)?v:d};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 /* letters are ids 0-99, then 1000 up; numbers 100, symbols 200, joined shapes 300-699 */
-const LI=n=>n<100?n:900+n,NI=i=>i>=1000?i-900:i,isL=i=>(i>=0&&i<100)||i>=1000,isF=i=>i>=300&&i<1000;
+const LI=n=>n<100?n:900+n,NI=i=>i>=1000?i-900:i,isL=i=>(i>=0&&i<100)||i>=1000,isF=i=>i>=300&&i<700;
+/* marks (tashkeel, matras, tones): ids 700 up. c character, p place: a above, b below, c corner, r after, l before; k ready-made lines, b extra lines below */
+const MK=[{"f":"ar","c":"َ","p":"a","s":"a: fatha","k":[[62,-28,-62,28]]},{"f":"ar","c":"ُ","p":"a","s":"u: damma","k":[[-6,-22,-8,-13,-6,-5,0,2,8,6,17,8,27,7,35,2,41,-4,44,-12,43,-20,38,-28,31,-33,46,2,30,40,-10,62,-55,66]]},{"f":"ar","c":"ِ","p":"b","s":"i: kasra","k":[[62,-28,-62,28]]},{"f":"ar","c":"ْ","p":"a","s":"stop: sukun","k":[[36,0,31,18,18,31,0,36,-18,31,-31,18,-36,0,-31,-18,-18,-31,0,-36,18,-31,31,-18,36,0]]},{"f":"ar","c":"ّ","p":"a","s":"double: shadda","k":[[72,-36,66,18,40,30,16,16,8,-26,8,-26,4,18,-22,32,-52,18,-62,-30]]},{"f":"ar","c":"ً","p":"a","s":"an: tanween fatha","k":[[62,-52,-62,4],[62,-4,-62,52]]},{"f":"ar","c":"ٌ","p":"a","s":"un: tanween damma","k":[[28,-22,26,-13,28,-5,34,2,42,6,51,8,61,7,69,2,75,-4,78,-12,77,-20,72,-28,65,-33,80,2,64,40,24,62,-21,66],[-49,-11,-50,-5,-49,2,-44,7,-38,11,-30,12,-22,11,-16,8,-11,3,-9,-4,-10,-10,-13,-16,-19,-20,-7,8,-20,38,-52,56,-88,59]]},{"f":"ar","c":"ٍ","p":"b","s":"in: tanween kasra","k":[[62,-52,-62,4],[62,-4,-62,52]]},{"f":"ar","c":"ٰ","p":"a","s":"aa: small alif","k":[[0,-62,0,62]]},{"f":"ar","c":"ٓ","p":"a","s":"aa: madda","k":[[80,0,50,-26,15,-12,-25,16,-55,14,-80,-10]]},{"f":"nk","c":"߫","p":"a","s":"high","k":[[68,0,-68,0]]},{"f":"nk","c":"߬","p":"a","s":"low","k":[[-32,-16,-16,-13,16,12,29,16,51,12,77,-13],[-32,-16,-48,-12,-77,13]]},{"f":"nk","c":"߭","p":"a","s":"rising","k":[[0,0]]},{"f":"nk","c":"߮","p":"a","s":"falling, long","k":[[71,39,54,31,14,-32,0,-40,-14,-32,-54,32,-71,40]]},{"f":"nk","c":"߯","p":"a","s":"high, long","k":[[-67,36,67,35,62,10,23,-36]]},{"f":"nk","c":"߰","p":"a","s":"low, long","k":[[-87,-12,-66,-12,-40,12,-17,16,-7,14,27,-12,44,-16,61,-11,87,14]]},{"f":"nk","c":"߱","p":"a","s":"rising, long","k":[[-24,-36,-62,10,-67,36,67,36]]},{"f":"nk","c":"߲","p":"b","s":"n: through the nose","k":[[0,0]]},{"f":"nk","c":"߳","p":"a","s":"two dots","k":[[-53,0],[53,0]]},{"f":"hi","c":"ा","p":"r","s":"aa","k":[[124,397,62,397,59,401,58,726],[0,398,59,400]]},{"f":"hi","c":"ि","p":"l","s":"i","k":[[421,379,391,367,360,330,312,287,240,248,199,238,146,234,98,241,64,259,44,283,38,308,49,385,59,401,58,726],[124,397,59,400],[0,398,52,395]]},{"f":"hi","c":"ी","p":"r","s":"ee","k":[[42,380,11,362,0,319,1,280,13,256,26,244,60,234,106,241,138,268,158,304,173,346,184,401,182,726],[248,397,184,400],[125,398,180,397]]},{"f":"hi","c":"ु","p":"b","s":"u","k":[[37,-62,83,-57,102,-41,109,-27,113,5,107,29,94,45,77,55,24,62,-25,53,-71,29,-113,-10],[37,-62,17,-58,-7,-44]]},{"f":"hi","c":"ू","p":"b","s":"oo","k":[[-48,-62,-82,-53,-102,-37,-112,-9,-109,23,-91,49,-71,58,-41,62,-6,56],[-48,-62,5,-58,36,-44,74,-7,112,56]]},{"f":"hi","c":"ृ","p":"b","s":"ri","k":[[4,-63,-29,-53,-55,-31,-62,-7,-56,35,-37,55,-12,63,35,63,62,55]]},{"f":"hi","c":"े","p":"a","s":"e","k":[[82,72,55,55,28,-22,1,-59,-37,-72,-82,-70]]},{"f":"hi","c":"ै","p":"a","s":"ai","k":[[85,73,59,58,51,45,27,38,7,20,-19,7,-55,1,-85,5],[-64,-73,-20,-70,-1,-62,14,-49,47,9,52,46]]},{"f":"hi","c":"ो","p":"r","s":"o","k":[[210,397,149,397,145,401,144,726],[19,235,60,238,78,245,94,259,124,320,137,361,142,397],[86,398,145,400],[19,235,0,238]]},{"f":"hi","c":"ौ","p":"r","s":"au","k":[[216,397,155,397,151,401,150,726],[20,234,72,239,103,264,134,322,146,396],[30,307,72,316,112,344,138,354],[92,398,146,396,151,400],[30,307,0,312]]},{"f":"hi","c":"ं","p":"a","s":"n: dot","k":[[0,0]]},{"f":"hi","c":"ँ","p":"a","s":"n: moon dot","k":[[-87,-28,-76,3,-57,25,-37,36,-8,40,27,38,51,28,73,7,87,-27],[-1,-40]]},{"f":"hi","c":"ः","p":"r","s":"h: two dots","k":[[41,520],[41,670]]},{"f":"hi","c":"्","p":"b","s":"stop: halant","k":[[-64,-38,-21,-35,2,-26,46,13,64,38]]},{"f":"te","c":"ా","p":"a","s":"aa","k":[[-172,-47,51,-48,67,-52,125,-51,131,-44,152,-37,165,-25,172,1,169,26,162,40,150,48,132,52,100,49,83,35,76,13,81,-17,51,-48]]},{"f":"te","c":"ి","p":"a","s":"i","k":[[-21,-65,8,-63,45,-47,60,-25,59,3,44,43,30,56,-3,65,-51,60],[-21,-65,-44,-58,-57,-45,-60,-22,-54,-5,-42,3,-25,7,1,6,24,-4,51,18]]},{"f":"te","c":"ీ","p":"a","s":"ee","k":[[66,-61,41,-70,24,-84,8,-88,-28,-85,-47,-72,-53,-55,-53,-29,-66,1,-62,21,-48,31,-35,34,-7,33,17,23,30,30,44,48,37,67,15,83,-9,88,-58,83],[-18,-31,8,-27,39,-15,51,8,53,23,51,34,44,45],[-18,-31,-53,-29]]},{"f":"te","c":"ు","p":"r","s":"u","k":[[84,450,95,484,130,506,151,527,180,571,191,618,190,656,182,685,169,707,143,726,112,732,74,730,46,719,5,685,0,644]]},{"f":"te","c":"ూ","p":"r","s":"oo","k":[[64,494,116,479,124,472,340,467,347,476,364,480,386,496,396,514,400,536,396,563,385,582,368,593,348,596,319,595,299,587,287,574,278,546,284,511,332,488,346,475],[0,644,5,685,32,710,61,726,91,732,131,730,160,716,175,700,186,677,191,647,185,589,167,552,128,511,116,479],[247,472,284,511]]},{"f":"te","c":"ృ","p":"r","s":"ru","k":[[74,450,82,482,127,516,169,556,211,606,236,646,259,695,271,734,278,796,276,836,268,871,254,899,234,924,210,941,180,953,145,959,77,954,50,943,26,923,6,898,0,866,2,835,12,829,22,809,37,792,60,781,91,779,119,788,131,802,134,814,133,852,120,871,104,880,82,883,49,881,19,911],[12,829,23,840,32,864,49,881]]},{"f":"te","c":"ె","p":"a","s":"e","k":[[-106,-46,54,-46,79,-42,92,-36,102,-22,106,-3,98,25,78,37,28,41,24,46]]},{"f":"te","c":"ే","p":"a","s":"ay","k":[[126,-51,100,-60,82,-77,60,-81,28,-76,12,-63,7,-46,8,-9,54,-5,70,2,82,16,85,37,82,57,70,71,57,77,8,81],[-126,-7,9,-8]]},{"f":"te","c":"ై","p":"a","s":"ai","k":[[-105,-46,54,-46,79,-42,91,-36,101,-23,105,-5,97,26,77,37,28,41,24,46]],"b":[[120,41,-4,41,-12,46,-27,47,-75,45,-80,38,-95,35,-111,23,-118,11,-120,-9,-117,-23,-106,-38,-95,-44,-69,-47,-42,-38,-33,-27,-29,-8,-33,12,-36,15,-69,28,-80,38],[-33,12,-4,41]]},{"f":"te","c":"ొ","p":"a","s":"o","k":[[-99,53,-104,47,-125,45,-140,39,-154,23,-158,5,-156,-15,-150,-29,-140,-38,-107,-47,-76,-44,-60,-36,-48,-22,-46,-12,-31,-3,-19,-12,-17,-23,-1,-38,53,-53,111,-52,117,-44,138,-37,150,-26,155,-16,158,9,154,29,143,44,130,50,100,52,86,49,75,42,66,30,62,13,67,-17,38,-47],[-40,-29,-22,-29,-16,-24]]},{"f":"te","c":"ో","p":"a","s":"oh","k":[[175,-57,149,-67,133,-82,110,-87,77,-82,60,-67,56,-52,56,-22,64,-18,94,-18,99,-10,124,0,138,18,141,35,138,60,130,73,119,82,83,86,69,83,58,76,48,64,45,48,49,17,20,-13,-4,-10,-19,-4,-34,11,-36,22,-48,31,-63,22,-68,8,-86,-7,-124,-13,-149,-8,-168,5,-173,19,-175,39,-171,57,-160,72,-143,79,-121,81,-117,87],[55,-22,52,-19,28,-18,20,-13],[-57,5,-39,5,-34,11]]},{"f":"te","c":"ౌ","p":"a","s":"au","k":[[58,-52,117,-51,122,-44,149,-33,161,-17,164,15,153,41,137,50,107,52,87,47,75,36,69,19,69,-1,75,-19,111,-34,121,-45],[-164,-47,-47,-48,-22,-42,-17,0,-21,19,-29,30,-53,39,-113,42],[58,-52,43,-48,-19,-48,-23,-43],[42,-48,72,-16]]},{"f":"te","c":"ం","p":"r","s":"m: circle","k":[[102,517,140,521,175,538,192,554,205,577,214,618,209,662,188,701,160,722,113,733,66,727,37,712,12,680,4,658,0,628,6,584,25,551,60,526,102,517]]},{"f":"te","c":"ః","p":"r","s":"h: two circles","k":[[48,469,68,472,85,480,94,490,101,510,96,546,84,560,67,568,42,569,23,564,10,553,1,535,0,511,6,491,23,475,48,469],[48,637,68,640,85,648,95,659,101,678,96,714,84,728,67,736,42,737,20,731,6,716,0,696,2,667,10,654,25,642,48,637]]},{"f":"te","c":"్","p":"a","s":"stop: halant","k":[[96,-82,-56,-80,-74,-76,-90,-66,-96,-47,-92,-24,-85,-14,-74,-12,-66,0,-73,13,-88,24,-93,43,-90,60,-73,75,-36,82],[16,0,-66,0],[-86,-15,-91,-10,-91,9,-84,19]]},{"f":"ja","c":"゙","p":"c","s":"two lines: k to g","k":[[-34,-24,-8,16],[8,-40,34,0]]},{"f":"ja","c":"゚","p":"c","s":"circle: h to p","k":[[32,0,28,16,16,28,0,32,-16,28,-28,16,-32,0,-28,-16,-16,-28,0,-32,16,-28,28,-16,32,0]]},{"f":"el","c":"́","p":"a","s":"stress: tonos","k":[[34,-38,-24,32]]},{"f":"el","c":"̈","p":"a","s":"say apart: dots","k":[[-38,0],[38,0]]},{"f":"ga","c":"̓","p":"a","s":"no h: smooth breath","k":[[-8,-34,20,-22,16,10,-18,34]]},{"f":"ga","c":"̔","p":"a","s":"h: rough breath","k":[[8,-34,-20,-22,-16,10,18,34]]},{"f":"ga","c":"́","p":"a","s":"high: acute","k":[[34,-38,-24,32]]},{"f":"ga","c":"̀","p":"a","s":"low: grave","k":[[-34,-38,24,32]]},{"f":"ga","c":"͂","p":"a","s":"up, down: circumflex","k":[[-66,14,-40,-16,-10,-6,14,10,42,14,66,-16]]},{"f":"ga","c":"ͅ","p":"b","s":"ee: small iota","k":[[0,-36,0,22,20,34]]},{"f":"ac","c":"́","p":"a","s":"acute","k":[[34,-38,-24,32]]},{"f":"ac","c":"̀","p":"a","s":"grave","k":[[-34,-38,24,32]]},{"f":"ac","c":"̂","p":"a","s":"hat","k":[[-50,30,0,-32,50,30]]},{"f":"ac","c":"̌","p":"a","s":"upside-down hat","k":[[-50,-30,0,32,50,-30]]},{"f":"ac","c":"̃","p":"a","s":"wave","k":[[-66,14,-40,-16,-10,-6,14,10,42,14,66,-16]]},{"f":"ac","c":"̈","p":"a","s":"two dots","k":[[-38,0],[38,0]]},{"f":"ac","c":"̄","p":"a","s":"line","k":[[-60,0,60,0]]},{"f":"ac","c":"̊","p":"a","s":"ring","k":[[32,0,28,16,16,28,0,32,-16,28,-28,16,-32,0,-28,-16,-16,-28,0,-32,16,-28,28,-16,32,0]]},{"f":"ac","c":"̧","p":"b","s":"tail","k":[[4,-40,0,-8,30,8,24,38,-24,42]]}];
+const isM=i=>i>=700&&i<700+MK.length,FAM={ar:"Arabic",nk:"N'Ko",hi:"Hindi",te:"Telugu",ja:"Japanese",el:"Greek",ga:"Ancient Greek",ac:"Accents"};
+const FDEF={ar:["ar"],sd:["ar"],nk:["nk"],hi:["hi"],te:["te"],ja:["ja"],el:["el"],ga:["ga"],ru:["ac"],bm:["ac"]};
+const fams=()=>S.mk||(S.script?FDEF[S.script]||[]:["ar"]);
+const cleanMk=a=>{const f=Array.isArray(a)?a.filter(k=>typeof k==="string"&&Object.hasOwn(FAM,k)):[];return f.length?[...new Set(f)]:null};
 const cnt=o=>o.big===true||o.friend===true||SCRIPTS[o.script]?num(o.count,65):OWN;
-const isId=i=>Number.isInteger(i)&&((i>=0&&i<100)||(i>=1000&&i<900+OWN)||(i>=100&&i<110)||(i>=200&&i<200+PUN.length)||(i>=300&&i<700));
+const isId=i=>Number.isInteger(i)&&((i>=0&&i<100)||(i>=1000&&i<900+OWN)||(i>=100&&i<110)||(i>=200&&i<200+PUN.length)||(i>=300&&i<700)||isM(i));
 const baseOf=i=>isF(i)?Math.floor((i-300)/4):i,formOf=i=>isF(i)?(i-300)%4:0,fidOf=(i,f)=>f?300+i*4+f:i;
-const grpOf=i=>isL(i)||isF(i)?"L":i<200?"N":"P";
+const grpOf=i=>isM(i)?"M":isL(i)||isF(i)?"L":i<200?"N":"P";
 const SPLIT=s=>s.split(" ");
 const SCRIPTS={
  en:{n:"English",c:[..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"],s:[]},
@@ -481,19 +518,20 @@ const extra=s=>s.keys?[...LET].slice(s.c.length):[...LET].filter(c=>!s.c.include
 function lch(i){const s=SC();i=NI(i);if(!s)return LET[i];return i<s.c.length?s.c[i]:extra(s)[i-s.c.length]}
 const maxL=()=>{const s=SC();return s?Math.min(99,s.c.length+extra(s).length):OWN};
 const real=i=>{const s=SC();return !!s&&isL(i)&&i<s.c.length};
-const ch=i=>isF(i)?lch(baseOf(i)):isL(i)?lch(i):i<200?NUM[i-100]:PUN[i-200];
+const ch=i=>isM(i)?MK[i-700].c:isF(i)?lch(baseOf(i)):isL(i)?lch(i):i<200?NUM[i-100]:PUN[i-200];
 const JR="ادذرزوآأإؤةىڌڏڊڍڙ",JA="اآأإ",J4="عغهھ";
 /* how an Arabic letter joins: D both sides, R only to the letter before it, "" never */
 const jt=i=>!AJ()||!isL(i)||!real(i)||"ء۽۾".includes(lch(i))?"":JR.includes(lch(i))?"R":"D";
 const formsOf=i=>{const t=FJ()&&jt(i);return !t?[]:t==="D"?[1,2,3]:JA.includes(lch(i))?[3,1]:[3]};
 const needOf=i=>{const t=FJ()&&jt(i),c=t&&lch(i);return t==="D"?(J4.includes(c)?[1,2,3]:[1]):c==="ا"?[1]:[]};
-const live=i=>isId(i)&&(isF(i)?baseOf(i)<S.count&&formsOf(baseOf(i)).includes(formOf(i)):!isL(i)||NI(i)<S.count);
-const ids=g=>g==="L"?Array.from({length:S.count},(_,i)=>LI(i)):g==="N"?Array.from({length:10},(_,i)=>100+i):Array.from({length:PUN.length},(_,i)=>200+i);
+const live=i=>isM(i)||isId(i)&&(isF(i)?baseOf(i)<S.count&&formsOf(baseOf(i)).includes(formOf(i)):!isL(i)||NI(i)<S.count);
+const ids=g=>g==="M"?MK.map((m,n)=>700+n).filter(i=>fams().includes(MK[i-700].f)):g==="L"?Array.from({length:S.count},(_,i)=>LI(i)):g==="N"?Array.from({length:10},(_,i)=>100+i):Array.from({length:PUN.length},(_,i)=>200+i);
 const order=()=>[...ids("L"),...ids("N"),...ids("P")];
 const free=i=>i>=200+NAMED&&i<300;
-const walk=()=>order().flatMap(i=>[i,...needOf(i).map(f=>fidOf(i,f))]);
+const walk=()=>isM(S.cur)?ids("M"):order().flatMap(i=>[i,...needOf(i).map(f=>fidOf(i,f))]);
 const FNAME=i=>{const f=formOf(i),a=JA.includes(ch(i));return ["alone",a?"after ل":"start","middle","end"][f]};
-const label=i=>isF(i)?"Letter "+ch(i)+", "+FNAME(i):isL(i)?"Letter "+(real(i)?lch(i):NI(i)+1+(lent(i)?" ("+lent(i)+")":"")):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),PLACE={a:"above",b:"below",c:"at the corner of",r:"after",l:"before"};
+const label=i=>isM(i)?cap(MK[i-700].s.split(": ").pop()):isF(i)?"Letter "+ch(i)+", "+FNAME(i):isL(i)?"Letter "+(real(i)?lch(i):NI(i)+1+(lent(i)?" ("+lent(i)+")":"")):i<200?"Number "+ch(i):free(i)?"Symbol "+(i-199):PN[ch(i)];
 function clean(s){if(!Array.isArray(s))return[];return s.filter(k=>k&&Array.isArray(k.p)&&k.p.length>=2).map(k=>({w:clamp(Math.round(num(k.w,48)),4,160),p:k.p.slice(0,k.p.length-(k.p.length%2)).map(v=>clamp(Math.round(num(v,0)),-200,1200))}))}
 const FSH={rect:"M0 0H300V200H0Z",square:"M50 0H250V200H50Z",pennant:"M0 0L300 100L0 200Z",swallow:"M0 0H300L225 100L300 200H0Z",peaks:"M0 0L250 95H95L250 200H0Z",round:"M150 0A100 100 0 1 1 150 200A100 100 0 1 1 150 0Z"};
 const FSN={rect:"Rectangle",square:"Square",pennant:"Pennant",swallow:"Swallowtail",peaks:"Two peaks",round:"Round"};
@@ -522,7 +560,7 @@ function load(o){
  S.g={};const g=o.g||o.glyphs||{};
  for(const k in g){const i=+k;if(isId(i)){const v=g[k];const s=clean(Array.isArray(v)?v:v&&v.s);if(s.length)S.g[i]={s,t:num(v.t,Date.now())}}}
  if(Array.isArray(o.text))S.text=o.text.filter(t=>t===" "||t==="\n"||(isId(t)&&!isF(t))).slice(0,2000);
- S.say=cleanSay(o.say);S.src=cleanSrc(o.src);S.flag=cleanFlag(o.flag);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
+ S.say=cleanSay(o.say);S.src=cleanSrc(o.src);S.mk=cleanMk(o.mk);S.flag=cleanFlag(o.flag);S.mt=num(o.mt,0);const c=Math.round(num(o.cur,0));S.cur=live(c)?c:0;
  return true;
 }
 const readRaw=l=>{try{return JSON.parse(localStorage.getItem(key(l))||"null")}catch(e){return null}};
@@ -544,7 +582,8 @@ function pathD(k){const p=k.p;let d="M"+p[0]+" "+p[1];if(p.length===2)return d+"
 function svgS(s,trim){let vb="0 0 1000 1000";if(trim){const b=bbox(s)||[400,600];vb=(b[0]-40)+" 120 "+(b[1]-b[0]+80)+" 830"}return '<svg class="g" viewBox="'+vb+'" aria-hidden="true">'+s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
 const svg=(i,trim)=>svgS(strokes(i),trim);
 /* a note like "m: owl" reads as "m" in words and in the quiz */
-const sayOf=i=>(S.say[i]||"").split(": ")[0]||(isL(i)?(real(i)?lch(i):""):free(i)?"":ch(i));
+const noteOf=i=>S.say[i]||(isM(i)?MK[i-700].s:"");
+const sayOf=i=>noteOf(i).split(": ")[0]||(isL(i)?(real(i)?lch(i):""):free(i)?"":ch(i));
 const wordSay=w=>w.map(t=>t===" "?" ":sayOf(t)).join(FJ()?"-":"").replace(/-? -?/g," ").trim();
 /* ---------- joining ---------- */
 const JY=715;
@@ -559,19 +598,41 @@ function stub(s,side){const p=port(s,side),[a,b]=boxW(s),dy=JY-p.y,e=side<0?Math
 function shape(src,Lj,Rj){let s=strokes(src).slice();const own=s,[a,b]=boxW(s);let x0=a-28,x1=b+28;if(Lj){const t=stub(own,-1);s=[...s,t.k];x0=t.e}if(Rj){const t=stub(own,1);s=[...s,t.k];x1=t.e}return{s,x0,w:x1-x0}}
 function pick(i,Lj,Rj){const f=Lj&&Rj?[2,1]:Lj?[1,2]:Rj?[3]:[];const al=JA.includes(ch(i));for(const x of f)if(!(al&&x===1)&&drawn(fidOf(i,x)))return fidOf(i,x);return i}
 /* a word of joined letters as one drawing, first letter on the right */
+ /* ---------- marks ---------- */
+function mkShape(i){const m=MK[i-700],as=k=>({w:34,p:k});if(!drawn(i))return{k:m.k.map(as),b:(m.b||[]).map(as)};
+ const own=strokes(i);if(m.p==="r"||m.p==="l")return{k:own,b:[]};
+ const [a,b,c,d]=box2(own),[A,B,C,D]=box2(m.k.map(as)),z=Math.min(1,Math.max(C-A,D-B,64)*1.15/Math.max(c-a,d-b,1)),X=(a+c)/2,Y=(b+d)/2;return{k:own.map(k=>({w:34,p:k.p.map((v,j)=>(v-(j%2?Y:X))*z)})),b:[]}}
+const fullBox=s=>{const [a,b,c,d]=box2(s),w=Math.max(...s.map(k=>k.w))/2;return[a-w,b-w,c+w,d+w]};
+/* puts marks on a letter drawing o={s,x0,w}; bb is the letter itself */
+function place(o,ms,bb){if(!ms.length)return o;const rtl=dirOf()==="rtl",mx=(bb[0]+bb[2])/2;let top=bb[1]-22,bot=bb[3]+22,s=o.s.slice(),l=o.x0,r=o.x0+o.w;
+ const put=(ks,dx,dy)=>{for(const k of ks)s.push({w:k.w,p:k.p.map((v,j)=>Math.round(v+(j%2?dy:dx)))})};
+ const up=ks=>{const [,b,,d]=fullBox(ks);let dy=top-d;if(dy+b<-78)dy=-78-b;put(ks,mx,dy);top=dy+b-14},down=ks=>{const [,b,,d]=fullBox(ks);let dy=bot-b;if(dy+d>1078)dy=1078-d;put(ks,mx,dy);bot=dy+d+14};
+ for(const i of [...ms].sort((a,b)=>(ch(a)==="\u0651"?0:1)-(ch(b)==="\u0651"?0:1))){const p=MK[i-700].p,m=mkShape(i),[a,b,c,d]=fullBox(m.k);
+  if(p==="a")up(m.k);else if(p==="b")down(m.k);
+  else if(p==="c"){put(m.k,bb[2]+8-a,bb[1]+14-b);r=Math.max(r,bb[2]+8+c-a+34)}
+  else if((p==="r")!==rtl){put(m.k,r-14-a,0);r+=c-a+16}else{put(m.k,l+14-c,0);l-=c-a+16}
+  if(m.b.length)down(m.b)}
+ return{s,x0:l,w:r-l}}
+/* a mark shown on a dotted circle, for keys and boxes */
+function mkKey(i){const o=place({s:[],x0:340,w:320},[i],[370,470,630,730]);return '<svg class="g" viewBox="'+o.x0+" 200 "+o.w+' 740" aria-hidden="true"><path d="M630 600A130 130 0 1 1 370 600A130 130 0 1 1 630 600" stroke-width="16" stroke-dasharray="1 45" opacity=".6"/>'+o.s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"}
+const usable=i=>isM(i)||drawn(i),art=i=>isM(i)?mkKey(i):svg(i,true);
+/* adds a tapped key to a text; a mark goes on the letter before it, and tapping it again takes it off */
+function pushTok(a,t){if(isM(t)){let j=a.length-1,n=0;for(;j>=0&&isM(a[j]);j--,n++)if(a[j]===t){a.splice(j,1);return""}
+  if(j<0||typeof a[j]!=="number")return"Tap a letter first, then its mark.";if(n>=4)return"That's enough marks for one letter."}a.push(t);return""}
 function runOf(a){
- for(let i=0;i<a.length;i++)if(a[i]>=100&&a[i]<110){let j=i;while(j+1<a.length&&a[j+1]>=100&&a[j+1]<110)j++;a=[...a.slice(0,i),...a.slice(i,j+1).reverse(),...a.slice(j+1)];i=j}
+ for(let i=0;i<a.length;i++)if(a[i].t>=100&&a[i].t<110){let j=i;while(j+1<a.length&&a[j+1].t>=100&&a[j+1].t<110)j++;a=[...a.slice(0,i),...a.slice(i,j+1).reverse(),...a.slice(j+1)];i=j}
  const out=[];let prev=false;
- for(let n=0;n<a.length;n++){const t=a[n],y=jt(t),nx=n+1<a.length?a[n+1]:-1,Rj=!!y&&prev;let Lj=y==="D"&&nx>=0&&!!jt(nx);
-  if(Lj&&lch(t)==="ل"&&JA.includes(ch(nx))&&drawn(fidOf(nx,1))){out.push(shape(fidOf(nx,1),false,Rj));prev=false;n++;continue}
-  out.push(shape(pick(t,Lj,Rj),Lj,Rj));prev=Lj}
+ for(let n=0;n<a.length;n++){const t=a[n].t,y=jt(t),nx=n+1<a.length?a[n+1].t:-1,Rj=!!y&&prev;let Lj=y==="D"&&nx>=0&&!!jt(nx);
+  if(Lj&&lch(t)==="ل"&&JA.includes(ch(nx))&&drawn(fidOf(nx,1))){const f=fidOf(nx,1);out.push(place(shape(f,false,Rj),[...a[n].m,...a[n+1].m],fullBox(strokes(f))));prev=false;n++;continue}
+  const f=pick(t,Lj,Rj),o=shape(f,Lj,Rj),q=place(o,a[n].m,fullBox(strokes(f)));
+  if(Lj&&q.x0<o.x0)q.s.push({w:strokes(f)[0].w,p:[q.x0,JY,o.x0,JY]});if(Rj&&q.x0+q.w>o.x0+o.w)q.s.push({w:strokes(f)[0].w,p:[o.x0+o.w,JY,q.x0+q.w,JY]});out.push(q);prev=Lj}
  const w=out.reduce((s,o)=>s+o.w,0);let x=w;const s=[];for(const o of out){x-=o.w;for(const k of o.s)s.push({w:k.w,p:k.p.map((v,j)=>j%2?v:Math.round(v-o.x0+x))})}
- return{s,x0:0,w:Math.max(1,Math.round(w)),ids:a}}
+ return{s,x0:0,w:Math.max(1,Math.round(w))}}
 /* text as drawable pieces: single letters, or whole words when letters join */
-function units(a){const o=[];let run=[];const done=()=>{if(run.length)o.push({...runOf(run),ids:run});run=[]};
- for(const t of a){if(t===" "||t==="\n"){done();o.push({t});continue}if(!live(t)||!drawn(t))continue;if(AJ())run.push(t);else{const s=strokes(t),b=boxW(s);o.push({s,x0:b[0]-40,w:b[1]-b[0]+80,ids:[t]})}}
- done();return o}
-const inkHTML=(a,snd)=>units(a).map(u=>u.t===" "?'<span class="sp"></span>':u.t==="\n"?'<span class="br"></span>':'<span class="ch"><svg class="g" viewBox="'+u.x0+" 120 "+u.w+' 830" aria-hidden="true">'+u.s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"+(snd?"<span>"+u.ids.map(t=>"<em>"+(esc(sayOf(t))||"?")+"</em>").join("")+"</span>":"")+"</span>").join("");
+function units(a){const o=[],tall=a.some(t=>isM(t));let run=[],last=null;const flat1=q=>q.flatMap(e=>[e.t,...e.m]);const done=()=>{if(run.length)o.push({...runOf(run),ids:flat1(run),tall});run=[];last=null};
+ for(const t of a){if(t===" "||t==="\n"){done();o.push({t});continue}if(!live(t))continue;if(isM(t)){if(last)last.m.push(t);continue}if(!drawn(t)){last=null;continue}last={t,m:[]};if(AJ())run.push(last);else o.push({one:last,tall})}
+ done();return o.map(u=>{if(!u.one)return u;const s=strokes(u.one.t),b=boxW(s),q=place({s,x0:b[0]-40,w:b[1]-b[0]+80},u.one.m,fullBox(s));return{...q,ids:flat1([u.one]),tall:u.tall}})}
+const inkHTML=(a,snd)=>units(a).map(u=>u.t===" "?'<span class="sp"></span>':u.t==="\n"?'<span class="br"></span>':'<span class="ch"><svg class="g" viewBox="'+u.x0+(u.tall?" -80 ":" 120 ")+u.w+(u.tall?' 1160" style="height:1.4em':" 830")+'" aria-hidden="true">'+u.s.map(k=>'<path d="'+pathD(k)+'" stroke-width="'+k.w+'"/>').join("")+"</svg>"+(snd?"<span>"+u.ids.map(t=>"<em>"+(esc(sayOf(t))||"?")+"</em>").join("")+"</span>":"")+"</span>").join("");
 const dirOf=()=>SC()&&SC().rtl?"rtl":"ltr";
 
 /* ---------- drawing ---------- */
@@ -610,9 +671,9 @@ function draw(){
  const x=cv.getContext("2d"),W=cv.width,k=W/1000;if(!W)return;
  x.clearRect(0,0,W,W);
  const ink=getComputedStyle(cv).color;
- const ho=ordOf(S.cur);if(ho){if(S.guide||anim)helpDraw(x,k,ho)}else if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+(/[\u0600-\u07ff]/.test(guideText(S.cur))?"px 'Geeza Pro','Noto Sans Arabic','Noto Sans NKo',system-ui,sans-serif":"px Nunito,'Old signs','Noto Sans',system-ui,sans-serif");x.textAlign="center";x.textBaseline="alphabetic";x.fillText(guideText(S.cur),500*k,750*k);x.textAlign="start"}
+ const ho=ordOf(S.cur);if(isM(S.cur)){if(S.guide)mkGuide(x,k)}else if(ho){if(S.guide||anim)helpDraw(x,k,ho)}else if(hasGuide(S.cur)&&S.guide){x.fillStyle="rgba(120,128,170,.2)";x.font="600 "+Math.round(600*k)+(/[\u0600-\u07ff]/.test(guideText(S.cur))?"px 'Geeza Pro','Noto Sans Arabic','Noto Sans NKo',system-ui,sans-serif":"px Nunito,'Old signs','Noto Sans',system-ui,sans-serif");x.textAlign="center";x.textBaseline="alphabetic";x.fillText(guideText(S.cur),500*k,750*k);x.textAlign="start"}
  if(isF(S.cur)){const f=formOf(S.cur),al=JA.includes(ch(S.cur));x.strokeStyle="#ff5a3c";x.lineWidth=10*k;x.lineCap="round";const sides=al?(f===3?[1]:[]):f===1?[-1]:f===2?[-1,1]:[1];for(const s of sides){x.beginPath();x.moveTo((s<0?8:992)*k,JY*k);x.lineTo((s<0?70:930)*k,JY*k);x.stroke()}}
- const G=[[200,"top",0],[475,"middle",1],[750,"bottom line",0],[900,"tails",1]];
+ const G=isM(S.cur)&&"abc".includes(MK[S.cur-700].p)?[]:[[200,"top",0],[475,"middle",1],[750,"bottom line",0],[900,"tails",1]];
  x.font=Math.round(22*k)+"px Nunito,sans-serif";
  for(const [y,l,dash] of G){x.strokeStyle=y===750?"#ff5a3c":"rgba(120,128,170,.45)";x.lineWidth=Math.max(1,2*k);x.setLineDash(dash?[10*k,10*k]:[]);x.beginPath();x.moveTo(0,y*k);x.lineTo(W,y*k);x.stroke();x.fillStyle=x.strokeStyle;x.fillText(l,14*k,(y-10)*k)}
  x.setLineDash([]);
@@ -660,7 +721,7 @@ function end(e){if(e.pointerId!==pid)return;pid=null;const a=act;act=null;base=n
  const h=hist(S.cur);if(a&&!a.p&&h.u[h.u.length-1]===JSON.stringify(strokes(S.cur))){h.u.pop();draw();return}commit(S.cur)}
 cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
 function setStrokes(i,s){tip="";stopAnim();S.g[i]={s,t:Date.now()};commit(i,true)}
-function commit(i,keepT){const o=S.g[i];if(o&&!keepT)o.t=Date.now();if(o&&!o.s.length)delete S.g[i];saveLocal();queue(String(i));slot(baseOf(i));forms();wipeBtns();helpText();prog();draw();btns()}
+function commit(i,keepT){const o=S.g[i];if(o&&!keepT)o.t=Date.now();if(o&&!o.s.length)delete S.g[i];saveLocal();queue(String(i));slot(baseOf(i));forms();wipeBtns();for(const b of document.querySelectorAll(".trymk"))b.disabled=!ids("L").some(drawn);helpText();prog();draw();btns()}
 $("undo").onclick=()=>{const h=hist(S.cur);if(!h.u.length)return;h.r.push(JSON.stringify(strokes(S.cur)));setStrokes(S.cur,JSON.parse(h.u.pop()))};
 $("redo").onclick=()=>{const h=hist(S.cur);if(!h.r.length)return;h.u.push(JSON.stringify(strokes(S.cur)));setStrokes(S.cur,JSON.parse(h.r.pop()))};
 $("clear").onclick=()=>{if(!drawn(S.cur))return;snap();setStrokes(S.cur,[])};
@@ -669,7 +730,7 @@ function btns(){const h=hist(S.cur),o=walk(),n=at(o);$("undo").disabled=!h.u.len
 $("pens").innerHTML=PENS.map((w,n)=>'<button class="pen" data-w="'+w+'" aria-label="'+["Thin","Medium","Thick"][n]+' pen"><i style="width:'+(6+n*5)+'px;height:'+(6+n*5)+'px"></i></button>').join("");
 function pens(){for(const b of document.querySelectorAll("#pens .pen"))b.setAttribute("aria-pressed",+b.dataset.w===S.pen);$("smooth").setAttribute("aria-pressed",S.smooth)}
 $("pens").onclick=e=>{const b=e.target.closest(".pen");if(!b)return;S.pen=+b.dataset.w;pens();saveLocal()};
-const hasGuide=i=>isF(i)?true:isL(i)?real(i)||!!lent(i):!free(i);
+const hasGuide=i=>isM(i)?true:isF(i)?true:isL(i)?real(i)||!!lent(i):!free(i);
 const TT="\u0640";
 function guideText(i){if(lent(i))return lent(i);const c=ch(i),f=formOf(i);return !f?c:JA.includes(c)&&f===1?"ل"+c:f===1?c+TT:f===2?TT+c+TT:TT+c}
 function chip(i,f){const c=lch(i);return !f?c:JA.includes(c)&&f===1?"ل"+c:f===1?c+TT:f===2?TT+c+TT:TT+c}
@@ -678,43 +739,43 @@ function forms(){const i=baseOf(S.cur),fs=formsOf(i),box=$("forms");box.hidden=$
  const al=JA.includes(lch(i));
  $("fhint").textContent=!f?(need.length?"Draw the shapes with an orange dot too, so your words join up.":"This letter joins by itself."):need.includes(f)?(al?"Draw ل and "+lch(i)+" together, like the guide.":"Follow the guide. The orange mark shows where the next letter joins."):drawn(S.cur)?"Used where it fits in a word.":"You can skip this one. "+(f===2?"Your start shape is used.":f===1?"Your separate letters are used.":"Your alone shape is used.")}
 $("forms").onclick=e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)};
-function keyName(i){const kb=real(i)&&SC().keys,c=kb?LET[NI(i)]:ch(i);if(isF(i))return "how it looks "+(JA.includes(c)&&formOf(i)===1?"after ل":"at the "+FNAME(i)+(formOf(i)===2?"":" of a word")).replace("at the middle","in the middle of a word");if(!isL(i)||real(i)&&!kb)return "types as "+c;if(/[a-z]/.test(c))return "types as the "+c+" key";if(/[A-Z]/.test(c))return "types as shift + "+c.toLowerCase();if(/[а-яёА-ЯЁ]/.test(c))return "types as "+c+" on the Russian keyboard";if(/[α-ω]/.test(c))return "types as "+c+" on the Greek keyboard";const lo=c.toLowerCase(),base={"æ":"a","ø":"o","œ":"o","ł":"l","ß":"s"}[lo]||lo.normalize("NFD")[0];if(base!==c)return "types as "+c+": "+(lo!==c?"shift, then ":"")+"press and hold "+base;return "types as the "+c+" key"}
+function keyName(i){if(isM(i))return "goes "+PLACE[MK[i-700].p]+" a letter";const kb=real(i)&&SC().keys,c=kb?LET[NI(i)]:ch(i);if(isF(i))return "how it looks "+(JA.includes(c)&&formOf(i)===1?"after ل":"at the "+FNAME(i)+(formOf(i)===2?"":" of a word")).replace("at the middle","in the middle of a word");if(!isL(i)||real(i)&&!kb)return "types as "+c;if(/[a-z]/.test(c))return "types as the "+c+" key";if(/[A-Z]/.test(c))return "types as shift + "+c.toLowerCase();if(/[а-яёА-ЯЁ]/.test(c))return "types as "+c+" on the Russian keyboard";if(/[α-ω]/.test(c))return "types as "+c+" on the Greek keyboard";const lo=c.toLowerCase(),base={"æ":"a","ø":"o","œ":"o","ł":"l","ß":"s"}[lo]||lo.normalize("NFD")[0];if(base!==c)return "types as "+c+": "+(lo!==c?"shift, then ":"")+"press and hold "+base;return "types as the "+c+" key"}
 let shownGrp="";
 function go(i){
  if(!live(i))i=0;if(i!==S.cur||!$("mix").hidden)tip="";stopAnim();S.cur=i;helpText();
  if(grpOf(i)!==shownGrp)grid();
- $("curl").textContent=label(i);$("guide").hidden=!hasGuide(i);$("curk").textContent=keyName(i);$("say").value=S.say[baseOf(i)]||"";forms();
+ $("curl").textContent=label(i);$("guide").hidden=!hasGuide(i);$("curk").textContent=keyName(i);$("say").value=noteOf(baseOf(i));forms();
  for(const b of document.querySelectorAll(".slot"))b.setAttribute("aria-current",+b.dataset.i===baseOf(S.cur));
  draw();btns();saveLocal();
 }
 const at=o=>{const n=o.indexOf(S.cur);if(n>=0)return n;const b=baseOf(S.cur);let k=-1;o.forEach((i,j)=>{if(baseOf(i)===b)k=j});return k};
 $("prev").onclick=()=>{const o=walk(),n=at(o);if(n>0)go(o[n-1])};
-$("next").onclick=()=>{const o=walk(),n=at(o);if(n<o.length-1)go(o[n+1]);else{const e=o.find(i=>!drawn(i));if(e!==undefined)go(e);else tab("write")}};
+$("next").onclick=()=>{const o=walk(),n=at(o);if(n<o.length-1)go(o[n+1]);else if(isM(S.cur))tab("write");else{const e=o.find(i=>!drawn(i));if(e!==undefined)go(e);else tab("write")}};
 
 /* ---------- grid ---------- */
 let scrArm="",scrT=0;
 function scr(){const cur=S.script||"own";$("scr").innerHTML="Letters from:"+[["own","My own"],...Object.keys(SCRIPTS).map(k=>[k,SCRIPTS[k].label||SCRIPTS[k].n])].map(([k,n])=>'<button data-k="'+k+'" aria-pressed="'+(k===cur)+'"'+(SCRIPTS[k]?' aria-label="'+SCRIPTS[k].n+'"':"")+'>'+(scrArm===k?"Tap again":esc(n))+"</button>").join("")}
 $("scr").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k==="own"?null:b.dataset.k;if(k===S.script)return;
  const hasArt=ids("L").some(drawn);if(hasArt&&scrArm!==b.dataset.k){scrArm=b.dataset.k;clearTimeout(scrT);scrT=setTimeout(()=>{scrArm="";scr()},4000);scr();return}
- scrArm="";const old=SC();S.script=k;const s=SC();
+ scrArm="";const old=SC();S.script=k;S.mk=null;const s=SC();
  for(let n=0;n<OWN;n++){const i=LI(n),was=old&&old.s[n];if(S.say[i]&&S.say[i]!==was)continue;if(s&&s.s[n])S.say[i]=s.s[n];else delete S.say[i]}
  if(s){S.count=s.c.length;if(/^(Language \d+|My alphabet|New language)$/.test(S.name)||Object.values(SCRIPTS).some(x=>x.n===S.name))S.name=s.n}else{S.count=OWN;S.big=true}
  S.text=S.text.filter(t=>!Number.isInteger(t)||live(t));
  S.mt=Date.now();saveLocal();queue("meta");all()};
-const HINT={L:"Tap a box to draw that letter. Draw anything you like, or pick letters from other languages to start from.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like."};
-function slotTag(i){return isL(i)?esc(real(i)?lch(i):lent(i)):free(i)?"":esc(ch(i))}
-function slotHTML(i){const w=S.say[i];return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")+(w?"<i>"+esc(w)+"</i>":"")+(drawn(i)&&needOf(i).some(f=>!drawn(fidOf(i,f)))?"<u></u>":"")}
+const HINT={L:"Tap a box to draw that letter. Draw anything you like, or pick letters from other languages to start from.",N:"Draw your own 0 to 9. They type as normal numbers.",P:"Draw your own punctuation. Each one types as the normal symbol. The empty boxes at the end are free: draw any symbols you like.",M:"These marks are ready to use on the Write page. Draw one yourself to make it yours. Clear it to get the ready-made one back."};
+function slotTag(i){return isM(i)?"":isL(i)?esc(real(i)?lch(i):lent(i)):free(i)?"":esc(ch(i))}
+function slotHTML(i){const w=noteOf(i);if(isM(i))return mkKey(i)+"<i>"+esc(w)+"</i>";return '<b>'+slotTag(i)+'</b>'+(drawn(i)?svg(i):"")+(w?"<i>"+esc(w)+"</i>":"")+(drawn(i)&&needOf(i).some(f=>!drawn(fidOf(i,f)))?"<u></u>":"")}
 function grid(){
  const G=grpOf(S.cur);shownGrp=G;
- $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+(S.say[i]?" say":"")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===baseOf(S.cur))+'">'+slotHTML(i)+"</button>").join("");
+ $("grid").innerHTML=ids(G).map(i=>'<button class="slot'+(drawn(i)?"":" empty")+(noteOf(i)?" say":"")+'" data-i="'+i+'" aria-label="'+esc(label(i))+'" aria-current="'+(i===baseOf(S.cur))+'">'+slotHTML(i)+"</button>").join("");
  for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.g===G);
- $("mixbtn").hidden=!!S.script;wipeBtns();$("grid").dir=G==="L"?dirOf():"ltr";$("lrow").hidden=G!=="L";$("scr").hidden=G!=="L";scr();$("guide").setAttribute("aria-pressed",S.guide);
+ $("mixbtn").hidden=!!S.script;wipeBtns();$("mkrow").hidden=G!=="M";if(G==="M")mkRow("mkrow",true);for(const b of document.querySelectorAll(".trymk"))b.disabled=!ids("L").some(drawn);$("grid").dir=G==="L"?dirOf():"ltr";$("lrow").hidden=G!=="L";$("scr").hidden=G!=="L";scr();$("guide").setAttribute("aria-pressed",S.guide);
  $("ghint").textContent=G==="L"&&SC()?(FJ()?"Write each letter in your own handwriting. An orange dot means it still needs its joined shape.":"Write each letter in your own handwriting. The faint letter in the box is your guide."):HINT[G];$("add").disabled=S.count>=maxL();$("rem").disabled=S.count<=1;
 }
-function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i));b.classList.toggle("say",!!S.say[i])}
+function slot(i){const b=document.querySelector('.slot[data-i="'+i+'"]');if(!b)return;b.innerHTML=slotHTML(i);b.classList.toggle("empty",!drawn(i));b.classList.toggle("say",!!noteOf(i))}
 $("say").oninput=()=>{const v=$("say").value.slice(0,30);const i=baseOf(S.cur);if(v.trim())S.say[i]=v;else delete S.say[i];S.mt=Date.now();saveLocal();queue("meta");slot(i)};
 $("grid").onclick=e=>{const b=e.target.closest(".slot");if(b)go(+b.dataset.i)};
-$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=ids(b.dataset.g),f=l.find(i=>!drawn(i));go(f!==undefined?f:l[0])};
+$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.g==="M"&&!ids("M").length)S.mk=["ar"];const l=ids(b.dataset.g),f=b.dataset.g==="M"?l[0]:l.find(i=>!drawn(i));go(f!==undefined?f:l[0])};
 function prog(){const o=order();let n=0;for(const i of o)if(drawn(i))n++;const jn=o.flatMap(i=>needOf(i).map(f=>fidOf(i,f)));$("prog").textContent=n+" of "+o.length+" drawn"+(jn.length?", "+jn.filter(drawn).length+" of "+jn.length+" joined":"");
  const sb=document.querySelectorAll("#seg span");["L","N","P"].forEach((G,k)=>{const l=ids(G);sb[k].textContent=" "+l.filter(drawn).length+"/"+l.length})}
 $("add").onclick=()=>{if(S.count>=maxL())return;S.count++;S.mt=Date.now();grid();prog();go(LI(S.count-1));queue("meta")};
@@ -746,6 +807,25 @@ $("askyes").onclick=()=>{if(askStep===1){askWipe(2);return}if(askStep!==2)return
 $("unwipe").onclick=()=>{if(!wiped||wiped.id!==L)return;const o=JSON.parse(wiped.raw),now=Date.now(),a=wiped.a;wiped=null;
  for(const [i,v] of o.g)if(v&&!drawn(i))S.g[i]={s:v.s,t:now};for(const k of["say","src"])for(const [i,v] of o[k])if(v&&!S[k][i])S[k][i]=v;S.count=Math.max(S.count,...a.map(i=>NI(i)+1));afterWipe(a)};
 
+/* ---------- marks on the draw page, and the try-out box ---------- */
+function mkGuide(x,k){const m=MK[S.cur-700],free="abc".includes(m.p),all=[...m.k,...(m.b||[]).map(q=>q.map((v,j)=>j%2?v+150:v))],[a,b,c,d]=box2(all.map(p=>({p}))),z=free?Math.min(4.5,560/Math.max(c-a,d-b,100)):1,X=(a+c)/2,Y=free?(b+d)/2:0,oy=free?475:0;
+ x.strokeStyle="rgba(120,128,170,.24)";x.lineCap="round";x.lineJoin="round";x.lineWidth=(free?Math.min(80,34*z):48)*k;for(const p of all){x.beginPath();for(let j=0;j<p.length;j+=2)x.lineTo(((p[j]-X)*z+500)*k,((p[j+1]-Y)*z+oy)*k);if(p.length===2)x.lineTo(((p[0]-X)*z+500.1)*k,((p[1]-Y)*z+oy)*k);x.stroke()}}
+function mkRow(el,lab){const on=fams();$(el).innerHTML="Marks from:"+Object.keys(FAM).map(f=>'<button data-f="'+f+'" aria-pressed="'+on.includes(f)+'">'+esc(FAM[f])+"</button>").join("")+(lab?'<button class="trymk go">Try marks</button>':"")}
+function mkFam(e,again){const b=e.target.closest("button[data-f]");if(!b)return;const f=b.dataset.f,on=fams(),n=on.includes(f)?on.filter(x=>x!==f):[...on,f];if(!n.length)return;S.mk=n;S.mt=Date.now();saveLocal();queue("meta");again()}
+$("mkrow").onclick=e=>mkFam(e,()=>{const l=ids("M");if(l.includes(S.cur)){grid();btns()}else go(l[0])});
+let labI=0,labM=[];
+const labL=()=>ids("L").filter(drawn);
+function labDraw(){$("labink").dir=dirOf();$("labink").innerHTML=inkHTML([labI,...labM]);$("labname").textContent=label(labI);const l=labL(),n=l.indexOf(labI);$("labprev").disabled=n<=0;$("labnext").disabled=n>=l.length-1;
+ mkRow("labfam");$("labkb").innerHTML=ids("M").map(i=>'<button data-i="'+i+'" aria-pressed="'+labM.includes(i)+'" aria-label="'+esc(label(i))+'">'+mkKey(i)+"<i>"+esc(noteOf(i))+"</i></button>").join("")}
+document.addEventListener("click",e=>{if(!e.target.closest(".trymk"))return;const l=labL();if(!l.length)return;labI=l.includes(baseOf(S.cur))?baseOf(S.cur):l[0];labM=isM(S.cur)?[S.cur]:[];if(!ids("M").length)S.mk=["ar"];$("labmsg").textContent="Tap marks to put them on your letter. Tap again to take them off.";$("lab").hidden=false;labDraw()});
+$("labprev").onclick=()=>{const l=labL();labI=l[Math.max(0,l.indexOf(labI)-1)];labDraw()};$("labnext").onclick=()=>{const l=labL();labI=l[Math.min(l.length-1,l.indexOf(labI)+1)];labDraw()};
+$("labfam").onclick=e=>mkFam(e,labDraw);
+$("labkb").onclick=e=>{const b=e.target.closest("button");if(!b)return;const t=[labI,...labM],m=pushTok(t,+b.dataset.i);labM=t.slice(1);$("labmsg").textContent=m;const y=$("labkb").scrollTop;labDraw();$("labkb").scrollTop=y};
+$("labclear").onclick=()=>{labM=[];labDraw()};
+$("labuse").onclick=()=>{if(S.text.length>1990)return;S.text.push(labI,...labM);saveLocal();$("labmsg").textContent="Added to your message on the Write page."};
+function labClose(){$("lab").hidden=true;if(isM(S.cur)&&!ids("M").includes(S.cur))go(ids("M")[0]);else{grid();btns()}}
+$("labdone").onclick=labClose;$("lab").onclick=e=>{if(e.target.id==="lab")labClose()};
+
 /* ---------- pick letters from other languages ---------- */
 let mixK="en",mixNew=[];
 const sndOf=(k,c)=>{const s=SCRIPTS[k];return s.s[s.c.indexOf(c)]||c.toLowerCase()};
@@ -763,22 +843,28 @@ $("mixgrid").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c
  S.mt=Date.now();saveLocal();queue("meta");b.setAttribute("aria-pressed",slotOf(c)!==undefined)};
 function mixClose(){$("mix").hidden=true;grid();prog();go(mixNew.length?Math.min(...mixNew):S.cur)}
 $("mixdone").onclick=mixClose;$("mix").onclick=e=>{if(e.target.id==="mix")mixClose()};
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("ask").hidden)askWipe(0);else if(!$("mix").hidden)mixClose()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("ask").hidden)askWipe(0);else if(!$("lab").hidden)labClose();else if(!$("mix").hidden)mixClose()});
+
+/* ---------- themes ---------- */
+const SKINS=[["","Classic"],["space","Space"],["jungle","Jungle"]],root=document.documentElement;
+const skinN=()=>Math.max(0,SKINS.findIndex(s=>s[0]===(root.dataset.skin||"")));
+function skin(){const n=skinN();for(const b of document.querySelectorAll(".skin")){b.title="Theme: "+SKINS[n][1];b.setAttribute("aria-label","Theme: "+SKINS[n][1]+". Tap to change");const s=b.querySelector("span");if(s)s.textContent="Theme: "+SKINS[n][1]}}
+for(const b of document.querySelectorAll(".skin"))b.onclick=()=>{const t=SKINS[(skinN()+1)%SKINS.length][0];if(t)root.dataset.skin=t;else delete root.dataset.skin;try{localStorage.setItem("alpha-maker-theme",t)}catch(e){}skin();draw()};
 
 /* ---------- tabs ---------- */
 function tab(v){if(v!==view)window.scrollTo(0,0);view=v;document.body.dataset.v=v;for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-selected",b.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;if(v==="write"){kb();out()}if(v==="save")$("bk").value=backup();if(v==="draw")size();if(v==="flag")renderFlag();if(v==="words")words();if(v==="play")play();if(v==="home")home()}
 document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)tab(b.dataset.v)};
 
 /* ---------- write ---------- */
-const GR=[["L","Letters"],["N","Numbers"],["P","Symbols"]];let kbG="L";
-function keys(el,quiet,only){$(el).dir=dirOf();const parts=[];for(const [G,name] of GR){if(only&&G!==only)continue;const ks=ids(G).filter(drawn).map(i=>{const w=quiet?"":S.say[i];return '<button data-i="'+i+'" aria-label="'+esc(label(i)+(w?", said "+w:""))+'">'+svg(i,true)+(w?"<i>"+esc(w)+"</i>":"")+"</button>"});if(ks.length)parts.push(only?"":'<div class="kbsep">'+name+"</div>",...ks)}
+const GR=[["L","Letters"],["N","Numbers"],["P","Symbols"],["M","Marks"]];let kbG="L";
+function keys(el,quiet,only){$(el).dir=dirOf();const parts=[];for(const [G,name] of GR){if(only&&G!==only)continue;if(G==="M"&&!order().some(drawn))continue;const ks=ids(G).filter(usable).map(i=>{const w=quiet&&!isM(i)?"":noteOf(i);return '<button data-i="'+i+'" aria-label="'+esc(label(i)+(w?", said "+w:""))+'">'+art(i)+(w?"<i>"+esc(w)+"</i>":"")+"</button>"});if(ks.length)parts.push(only?"":'<div class="kbsep">'+name+"</div>",...ks)}
  $(el).innerHTML=parts.join("")||'<p class="hint" style="grid-column:1/-1">Draw some letters first, and they show up here as keys.</p>'}
-function kb(){const has=GR.filter(([G])=>ids(G).some(drawn));if(has.length&&!has.some(([G])=>G===kbG))kbG=has[0][0];$("kbseg").hidden=has.length<2;$("kbseg").innerHTML=has.map(([G,n])=>'<button data-g="'+G+'" aria-selected="'+(G===kbG)+'">'+n+"</button>").join("");keys("kb",false,kbG);$("kbhint").textContent="";$("wchips").hidden=!S.words.length;$("wchips").dir=dirOf();$("wchips").innerHTML=S.words.map((x,n)=>'<button data-n="'+n+'"><span class="ink">'+inkHTML(x.w)+"</span>"+esc(x.m)+"</button>").join("")}
+function kb(){const has=GR.filter(([G])=>G==="M"?ids(G).length&&order().some(drawn):ids(G).some(drawn));if(has.length&&!has.some(([G])=>G===kbG))kbG=has[0][0];$("kbseg").hidden=has.length<2;$("kbseg").innerHTML=has.map(([G,n])=>'<button data-g="'+G+'" aria-selected="'+(G===kbG)+'">'+n+"</button>").join("");keys("kb",false,kbG);$("kbhint").textContent="";$("wchips").hidden=!S.words.length;$("wchips").dir=dirOf();$("wchips").innerHTML=S.words.map((x,n)=>'<button data-n="'+n+'"><span class="ink">'+inkHTML(x.w)+"</span>"+esc(x.m)+"</button>").join("")}
 $("kbseg").onclick=e=>{const b=e.target.closest("button");if(b){kbG=b.dataset.g;kb();$("kb").scrollTop=0}};
 function useWord(x){if(S.text.length+x.w.length+2>2000)return;const l=S.text[S.text.length-1];if(l!==undefined&&l!==" "&&l!=="\n")S.text.push(" ");S.text.push(...x.w," ");saveLocal();out()}
 $("wchips").onclick=e=>{const b=e.target.closest("button");if(b)useWord(S.words[+b.dataset.n])};
 function out(){$("out").dir=dirOf();$("out").innerHTML=inkHTML(S.text)+'<span class="caret"></span>';$("out").scrollTop=1e6}
-function type(t){if(S.text.length>=2000)return;S.text.push(t);saveLocal();out()}
+function type(t){if(S.text.length>=2000)return;if(typeof t==="number")$("kbhint").textContent=pushTok(S.text,t);else S.text.push(t);saveLocal();out()}
 $("kb").onclick=e=>{const b=e.target.closest("button");if(b)type(+b.dataset.i)};
 $("space").onclick=()=>type(" ");$("enter").onclick=()=>type("\n");
 $("back").onclick=()=>{S.text.pop();saveLocal();out()};
@@ -793,7 +879,7 @@ function wlist(){const f=$("wfind").value.trim().toLowerCase(),a=S.words.map((x,
  $("wlist").innerHTML=a.map(x=>'<div class="word" data-n="'+x.n+'"><div class="ink" dir="'+dirOf()+'">'+inkHTML(x.w)+"</div><div><strong>"+esc(x.m)+"</strong> "+(x.s?'<span class="snd">'+esc(x.s)+"</span>":"")+'</div><div class="row"><button data-a="use">Use in a message</button><button data-a="edit">Change</button><button data-a="del">'+(wArm===x.n?"Tap again":"Delete")+"</button></div></div>").join("")||'<p class="hint">'+(S.words.length?"No word matches that.":"No words yet. Your first one could be hello.")+"</p>"}
 function words(){keys("wkb");wdraw();wlist()}
 const wsaveAll=()=>{S.mt=Date.now();saveLocal();queue("meta");wlist()};
-$("wkb").onclick=e=>{const b=e.target.closest("button");if(b&&wd.length<40){wd.push(+b.dataset.i);wdraw()}};
+$("wkb").onclick=e=>{const b=e.target.closest("button");if(b&&wd.length<40){$("wmsg").textContent=pushTok(wd,+b.dataset.i);wdraw()}};
 $("wback").onclick=()=>{wd.pop();wdraw()};$("wclear").onclick=()=>{wd=[];wdraw()};
 $("wcancel").onclick=()=>{wd=[];wi=-1;$("wmean").value="";$("wmsg").textContent="";wdraw()};
 $("wsave").onclick=()=>{const m=$("wmean").value.trim();if(!wd.length||!m){$("wmsg").textContent=wd.length?"Write what it means first.":"Tap some letters first.";return}if(wi<0&&S.words.length>=1000){$("wmsg").textContent="The dictionary is full.";return}
@@ -811,7 +897,7 @@ let dec=[],qa=-1,qr=0,qn=0,qdone=false,durl="";
 function ddraw(){$("dout").dir=dirOf();$("dout").innerHTML=inkHTML(dec,true)+'<span class="caret"></span>';
  const m=[];let cur=[];for(const t of [...dec," "])if(t===" "){if(cur.length){const x=S.words.find(x=>x.w.filter(t=>t!==" ").join()===cur.join());if(x)m.push(x.m)}cur=[]}else cur.push(t);
  $("dmean").textContent=m.length?"It says: "+m.join(", "):""}
-$("dkb").onclick=e=>{const b=e.target.closest("button");if(b&&dec.length<500){dec.push(+b.dataset.i);ddraw()}};
+$("dkb").onclick=e=>{const b=e.target.closest("button");if(b&&dec.length<500){const m=pushTok(dec,+b.dataset.i);ddraw();if(m)$("dmean").textContent=m}};
 $("dspace").onclick=()=>{dec.push(" ");ddraw()};$("dback").onclick=()=>{dec.pop();ddraw()};$("dclear").onclick=()=>{dec=[];ddraw()};
 $("dpick").onclick=()=>$("dfile").click();
 $("dfile").onchange=()=>{const f=$("dfile").files[0];if(!f)return;if(durl)URL.revokeObjectURL(durl);durl=URL.createObjectURL(f);$("dimg").src=durl;$("dimg").hidden=false;$("dfile").value=""};
@@ -845,13 +931,13 @@ function syncDb(){if(!hasC)return;const my=++gen;
   for(const doc of cs.docs){const v=doc.data()||{},i=Math.round(num(v.i,-1));if(!isId(i))continue;seen.add(i);const l=S.g[i],rt=num(v.t,0),s=clean(v.s);
    if(!l||rt>l.t){if(s.length)S.g[i]={s,t:rt};else delete S.g[i]}else if(l.t>rt&&!cached)Q.add(String(i))}
   if(!cached)for(const k in S.g)if(!seen.has(+k))Q.add(k);
-  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(cnt(m)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.src)S.src=cleanSrc(m.src);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);if(m.words)S.words=cleanWords(m.words);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
+  if(ms.exists){const m=ms.data()||{};if(num(m.t,0)>S.mt){S.name=String(m.name||S.name).slice(0,40);if(m.script!==undefined)S.script=SCRIPTS[m.script]?m.script:null;S.count=clamp(Math.round(cnt(m)),1,maxL());if(m.say)S.say=cleanSay(m.say);if(m.src)S.src=cleanSrc(m.src);if(m.mk!==undefined)S.mk=cleanMk(m.mk);if(m.flag!==undefined)S.flag=cleanFlag(m.flag);if(m.words)S.words=cleanWords(m.words);S.mt=num(m.t,0)}else if(S.mt>num(m.t,0))Q.add("meta")}else if(S.mt&&!cached)Q.add("meta");
   ready=true;setStatus("cloud");saveLocal();all();if(view==="home")home();flush();
  }catch(e){if(my===gen)db=null}})();
 }
 function queue(k){if(!db)return;Q.add(k);flush()}
 async function flush(){if(!db||!ready||busy)return;busy=true;const my=gen;try{while(Q.size&&my===gen){const k=Q.values().next().value;Q.delete(k);
- if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,big:S.big,friend:S.friend,say:S.say,flag:S.flag,script:S.script,src:S.src,words:S.words,t:S.mt||Date.now()});
+ if(k==="meta")await db.doc(metaP()).set({name:S.name,count:S.count,big:S.big,friend:S.friend,say:S.say,flag:S.flag,script:S.script,src:S.src,mk:S.mk,words:S.words,t:S.mt||Date.now()});
  else{const i=+k,o=S.g[i];await db.doc(col()+"/g"+i).set({i,s:o?o.s:[],t:o?o.t:Date.now()})}}
  if(my===gen)setStatus("cloud")}catch(e){if(my===gen)setStatus("local")}busy=false}
 async function cloudList(){try{const d=await claude.use("db");if(!d)return;const c=await d.collection("meta").get();let n=0;
@@ -860,7 +946,7 @@ async function cloudList(){try{const d=await claude.use("db");if(!d)return;const
  if(n){saveMeta();if(view==="home")home()}}catch(e){}}
 
 /* ---------- backup ---------- */
-function backup(){const g={};for(const i of Object.keys(S.g).map(Number))if(live(i)&&drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of order())if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:6,script:S.script,name:S.name,count:S.count,big:S.big,g,say,src:S.src,words:S.words,flag:S.flag})}
+function backup(){const g={};for(const i of Object.keys(S.g).map(Number))if(live(i)&&drawn(i))g[i]={s:S.g[i].s,t:S.g[i].t};const say={};for(const i of [...order(),...MK.map((m,n)=>700+n)])if(S.say[i])say[i]=S.say[i];return JSON.stringify({app:"alphabet-maker",v:6,script:S.script,name:S.name,count:S.count,big:S.big,g,say,src:S.src,mk:S.mk,words:S.words,flag:S.flag})}
 const fname=ext=>(S.name.replace(/[^A-Za-z0-9 _-]/g,"").trim()||"My alphabet")+ext;
 const solo=!hasC;
 function plain(data,file){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -905,9 +991,9 @@ async function backAll(){saveLocal();const a=list.map(readRaw).filter(hasWork);i
 $("bkall").onclick=$("rembtn").onclick=backAll;
 function home(){
  let last=0,total=0;
- $("cards").innerHTML=list.map(id=>{const o=id===L?S:readRaw(id)||blank(id),d=drawnIn(o),lim=clamp(Math.round(cnt(o)),1,OWN),dn=d.filter(k=>!isF(+k)&&(!isL(+k)||NI(+k)<lim)).length,n=lim+10+PUN.length,fl=cleanFlag(o.flag),pics=d.slice(0,7).map(k=>svgS(clean(o.g[k].s),true)).join(""),w=Array.isArray(o.words)?o.words.length:0;
+ $("cards").innerHTML=list.map(id=>{const o=id===L?S:readRaw(id)||blank(id),d=drawnIn(o),lim=clamp(Math.round(cnt(o)),1,OWN),dn=d.filter(k=>!isF(+k)&&!isM(+k)&&(!isL(+k)||NI(+k)<lim)).length,n=lim+10+PUN.length,fl=cleanFlag(o.flag),ink=d.filter(k=>!isF(+k)&&!isM(+k)),pics=ink.slice(0,7).map(k=>svgS(clean(o.g[k].s),true)).join(""),w=Array.isArray(o.words)?o.words.length:0;
   if(hasWork(o)){total+=d.length+w;last=Math.max(last,num(o.mt,0));for(const k of d)last=Math.max(last,num(o.g[k].t,0))}
-  return '<button class="lang" data-id="'+id+'"><span class="art">'+(fl?flagSVG(fl,'aria-hidden="true"'):d.slice(0,4).map(k=>svgS(clean(o.g[k].s),true)).join("")||'<span class="hint">Nothing drawn yet</span>')+"</span><h2>"+esc(o.name||"No name")+"</h2>"+(fl&&pics?'<span class="mini">'+pics+"</span>":"")+'<span class="bar"><i style="width:'+Math.min(100,dn/n*100)+'%"></i></span><small>'+dn+" of "+n+" drawn"+(w?", "+w+(w===1?" word":" words"):"")+(o.friend===true?". From a friend":"")+"</small></button>"}).join("")+(list.length<MAXLANG?'<button class="lang new" id="newlang">+ New language</button>':"");
+  return '<button class="lang" data-id="'+id+'"><span class="art">'+(fl?flagSVG(fl,'aria-hidden="true"'):ink.slice(0,4).map(k=>svgS(clean(o.g[k].s),true)).join("")||'<span class="hint">Nothing drawn yet</span>')+"</span><h2>"+esc(o.name||"No name")+"</h2>"+(fl&&pics?'<span class="mini">'+pics+"</span>":"")+'<span class="bar"><i style="width:'+Math.min(100,dn/n*100)+'%"></i></span><small>'+dn+" of "+n+" drawn"+(w?", "+w+(w===1?" word":" words"):"")+(o.friend===true?". From a friend":"")+"</small></button>"}).join("")+(list.length<MAXLANG?'<button class="lang new" id="newlang">+ New language</button>':"");
  const days=Math.floor((Date.now()-bt)/864e5),due=solo&&total>=5&&last>bt&&(!bt||days>=7);
  $("remind").hidden=lsOK&&!due;$("remt").textContent=!lsOK?"This device isn't saving your drawings. Back up now so nothing is lost.":bt?"You've made new things since your last backup.":"Your drawings live only on this device. Back them up so they can't get lost.";
  $("bkwhen").textContent=bt?"Last backup: "+(days<1?"today or yesterday":days+" days ago"):"No backup yet.";$("undel").hidden=!trash}
@@ -938,6 +1024,10 @@ function strokeOutline(P,k,ox){
 async function buildFont(){
  const ot=await loadOT(),gl=[new ot.Glyph({name:".notdef",advanceWidth:500,path:new ot.Path()}),new ot.Glyph({name:"space",unicode:32,unicodes:[32],advanceWidth:320,path:new ot.Path()})];
  for(const i of order()){if(!drawn(i))continue;const s=strokes(i),b=bbox(s),ox=60-b[0],P=new ot.Path();for(const k of s)strokeOutline(P,k,ox);if(!ch(i))continue;const c=(real(i)&&SC().keys?LET[NI(i)]:ch(i)).codePointAt(0);gl.push(new ot.Glyph({name:isL(i)?"letter"+(NI(i)+1):i<200?"number"+(i-100):"symbol"+(i-199),unicode:c,unicodes:[c],advanceWidth:Math.round(b[1]-b[0]+120),path:P}))}
+ const LT=ids("L").filter(drawn),mid=a=>a.length?a.sort((x,y)=>x-y)[a.length>>1]:0,bx=LT.map(i=>fullBox(strokes(i)));
+ if(LT.length){const got=new Set(gl.map(x=>x.unicode)),w0=mid(bx.map(b=>b[2]-b[0]+120)),t0=mid(bx.map(b=>b[1])),b0=mid(bx.map(b=>b[3])),rtl=dirOf()==="rtl",cx=rtl?w0/2:-w0/2;
+  for(const i of ids("M")){const c=ch(i).codePointAt(0),p=MK[i-700].p;if(got.has(c))continue;got.add(c);const o="rl".includes(p)?(()=>{const m=mkShape(i),q=fullBox(m.k);return{s:m.k,x0:q[0]-20,w:q[2]-q[0]+40,adv:1}})():place({s:[],x0:0,w:0},[i],p==="c"?[cx-60,t0,-60,b0]:[cx-60,t0,cx+60,b0]);
+   const P=new ot.Path();for(const k of o.s)strokeOutline(P,k,o.adv?-o.x0:0);gl.push(new ot.Glyph({name:"mark"+(i-699),unicode:c,unicodes:[c],advanceWidth:o.adv?Math.round(o.w):0,path:P}))}}
  const subs=[],ligs=[],at={};
  if(AJ()){gl.forEach((x,n)=>{if(x.unicode)at[x.unicode]=n});
   const put=(name,o,uni)=>{const P=new ot.Path();for(const k of o.s)strokeOutline(P,k,-o.x0);const d={name,advanceWidth:Math.round(o.w),path:P};if(uni){d.unicode=uni;d.unicodes=[uni]}return gl.push(new ot.Glyph(d))-1};
@@ -978,12 +1068,12 @@ if(solo){$("inst").hidden=false;$("insthint").hidden=false;$("homehint").hidden=
 let picBlob=null;
 $("pic").onclick=()=>{
  if(!S.text.some(t=>Number.isInteger(t)&&live(t)&&drawn(t)))return;
- const W=1400,pad=60,h=120,sc=h/830,lineH=h*1.3,maxW=W-pad*2,lines=[[]];let x=0;
+ const W=1400,pad=60,h=120,sc=h/830,tall=S.text.some(t=>isM(t)),lineH=(tall?1160*sc:h)*1.3,maxW=W-pad*2,lines=[[]];let x=0;
  for(const u of units(S.text)){if(u.t==="\n"){lines.push([]);x=0;continue}const w=u.t?h*.4:Math.min(u.w*sc,maxW)+(AJ()?0:4),z=u.t?1:Math.min(1,maxW/(u.w*sc));
   if(x+w>maxW&&lines[lines.length-1].length){lines.push([]);x=0}lines[lines.length-1].push({u,x,w,z});x+=w}
  const c=document.createElement("canvas");c.width=W;c.height=Math.round(pad*2+lines.length*lineH);const g2=c.getContext("2d");
  g2.fillStyle="#ffffff";g2.fillRect(0,0,c.width,c.height);g2.strokeStyle="#141833";g2.lineCap="round";g2.lineJoin="round";
- lines.forEach((L,n)=>{const y0=pad+n*lineH;for(const it of L){if(it.u.t)continue;g2.save();g2.translate(SC()&&SC().rtl?W-pad-it.x-it.w:pad+it.x,y0);g2.scale(sc*it.z,sc*it.z);g2.translate(-it.u.x0,-120);for(const k of it.u.s){g2.lineWidth=k.w;g2.stroke(new Path2D(pathD(k)))}g2.restore()}});
+ lines.forEach((L,n)=>{const y0=pad+n*lineH;for(const it of L){if(it.u.t)continue;g2.save();g2.translate(SC()&&SC().rtl?W-pad-it.x-it.w:pad+it.x,y0);g2.scale(sc*it.z,sc*it.z);g2.translate(-it.u.x0,tall?80:-120);for(const k of it.u.s){g2.lineWidth=k.w;g2.stroke(new Path2D(pathD(k)))}g2.restore()}});
  $("popimg").src=c.toDataURL("image/png");$("popmsg").textContent="";$("popsave").hidden=!canSave();$("pop").hidden=false;
  c.toBlob(b=>{picBlob=b},"image/png");
 };
@@ -1062,7 +1152,7 @@ $("fpic").onclick=()=>{if(!S.flag){$("fmsg").textContent="Design the flag first.
  img.onerror=()=>{$("fmsg").textContent="The picture couldn't be made here."};img.src=u};
 
 function all(){fstack=[];fsel=-1;flagHeader();if(!$("v-flag").hidden)renderFlag();$("name").value=S.name;if(!live(S.cur))S.cur=0;shownGrp="";pens();prog();go(S.cur);if(!$("v-write").hidden){kb();out()}if(!$("v-save").hidden)$("bk").value=backup();if(view==="words")words();if(view==="play")play()}
-all();setStatus();tab("home");
+all();setStatus();skin();tab("home");
 if(hasC){syncDb();cloudList()}
 if(solo&&navigator.storage&&navigator.storage.persist)cv.addEventListener("pointerup",()=>{navigator.storage.persist().catch(()=>{})},{once:true});
 }
